@@ -36,10 +36,27 @@ public record GeneratorConfig
     public float ElementsMultipleWeight = 1f;
 
     // <characters>
+    public float CharactersEmptyWeight = 1f;
     public float CharactersSingleWeight = 1f;
     public float CharactersMultipleWeight = 1f;
 
-    // <char>
+    // <character>
+    public float CharAsciiWeight = 1f;
+    public float CharUnicodeWeight = 1f;
+    public float CharEscapeWeight = 1f;
+
+    // <escape>: each of \" \\ \/ \b \f \n \r \t gets EscapeSimpleWeight
+    public float EscapeSimpleWeight = 1f;
+    public float EscapeUnicodeWeight = 1f;
+
+    // <unicodeEscape>
+    public float UnicodeEscapeBmpWeight = 1f;
+    public float UnicodeEscapeSurrogatePairWeight = 1f;
+    // A \uXXXX surrogate without its partner. The JSON grammar allows it, but RFC 8259 says the behavior is
+    // unpredictable, so it is off unless asked for.
+    public float LoneSurrogateWeight = 0f;
+
+    // <char>: each ASCII character gets CharWeight
     public float CharWeight = 1f;
 
     // <fraction>
@@ -101,7 +118,10 @@ public record GeneratorConfig
             ValueNullWeight = 0.1f,
             ArrayEmptyWeight = 0.05f,
             ElementsSingleWeight = 0.2f,
+            CharactersEmptyWeight = 0.5f,
             CharactersMultipleWeight = 35f,
+            CharAsciiWeight = 10f,
+            EscapeUnicodeWeight = 4f,
             FractionWeight = 0.3f,
             ExponentUpperWeight = 0.1f,
             ExponentLowerWeight = 0.1f,
@@ -126,6 +146,9 @@ public record GeneratorConfig
                 field.SetValue(config, rand.Next(1, 30) * 1f);
 
         }
+
+        // Random configs should still only produce valid JSON.
+        config.LoneSurrogateWeight = 0f;
 
         return config;
     }

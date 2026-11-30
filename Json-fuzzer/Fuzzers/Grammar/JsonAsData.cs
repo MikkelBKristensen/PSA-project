@@ -23,6 +23,11 @@ public static class JsonAsData
             maxWidth--;
         }
 
+        if (_generated.TryGetValue(startSymbol, out var generate))
+        {
+            return generate(rand);
+        }
+
         var effective = config;
 
         if (maxDepth <= 0)
@@ -109,6 +114,55 @@ public static class JsonAsData
     };
 
 
+    // Terminals with too many alternatives to list in the grammar, generated in code instead.
+    private static readonly Dictionary<string, Func<Random, string>> _generated = new()
+    {
+        { "<unicodeChar>", RandomNonAsciiCodePoint },
+        { "<bmpCodeUnit>", rand => Hex4(RandomBmpCodeUnit(rand), rand) },
+        { "<highSurrogate>", rand => Hex4(rand.Next(0xD800, 0xDC00), rand) },
+        { "<lowSurrogate>", rand => Hex4(rand.Next(0xDC00, 0xE000), rand) },
+        { "<loneSurrogate>", rand => Hex4(rand.Next(0xD800, 0xE000), rand) },
+    };
+
+    // Picks the UTF-8 length (2, 3 or 4 bytes) first, so the long ones are not drowned out by the
+    // supplementary planes. Surrogates are not code points on their own and are skipped.
+    private static string RandomNonAsciiCodePoint(Random rand)
+    {
+        var codePoint = rand.Next(3) switch
+        {
+            0 => rand.Next(0x80, 0x800),
+            1 => RandomNonSurrogate(0x800, 0x10000, rand),
+            _ => rand.Next(0x10000, 0x110000),
+        };
+        return char.ConvertFromUtf32(codePoint);
+    }
+
+    // Same idea for \uXXXX escapes: ASCII, 2-byte and 3-byte ranges equally often.
+    private static int RandomBmpCodeUnit(Random rand) => rand.Next(3) switch
+    {
+        0 => rand.Next(0x0, 0x80),
+        1 => rand.Next(0x80, 0x800),
+        _ => RandomNonSurrogate(0x800, 0x10000, rand),
+    };
+
+    private static int RandomNonSurrogate(int min, int max, Random rand)
+    {
+        const int surrogates = 0xE000 - 0xD800;
+        var value = rand.Next(min, max - surrogates);
+        return value >= 0xD800 ? value + surrogates : value;
+    }
+
+    // Hex digits in random case, since both are valid.
+    private static string Hex4(int value, Random rand)
+    {
+        var hex = value.ToString("X4").ToCharArray();
+        for (var i = 0; i < hex.Length; i++)
+        {
+            if (rand.Next(2) == 0) hex[i] = char.ToLowerInvariant(hex[i]);
+        }
+        return new string(hex);
+    }
+
     private static Dictionary<string, List<(string[] Production, float Weight)>> Grammar(GeneratorConfig config) => new()
     {
         { "<object>", [
@@ -145,8 +199,23 @@ public static class JsonAsData
             (["\"", "<characters>", "\""], 1f),
         ]},
         { "<characters>", [
-            (["<char>"], config.CharactersSingleWeight),
-            (["<char>", "<characters>"], config.CharactersMultipleWeight),
+            ([], config.CharactersEmptyWeight),
+            (["<character>"], config.CharactersSingleWeight),
+            (["<character>", "<characters>"], config.CharactersMultipleWeight),
+        ]},
+        { "<character>", [
+            (["<char>"], config.CharAsciiWeight),
+            (["<unicodeChar>"], config.CharUnicodeWeight),
+            (["\\", "<escape>"], config.CharEscapeWeight),
+        ]},
+        { "<escape>", [
+            .. new[] { "\"", "\\", "/", "b", "f", "n", "r", "t" }.Select(e => (new[] { e }, config.EscapeSimpleWeight)),
+            (["u", "<unicodeEscape>"], config.EscapeUnicodeWeight),
+        ]},
+        { "<unicodeEscape>", [
+            (["<bmpCodeUnit>"], config.UnicodeEscapeBmpWeight),
+            (["<highSurrogate>", "\\u", "<lowSurrogate>"], config.UnicodeEscapeSurrogatePairWeight),
+            (["<loneSurrogate>"], config.LoneSurrogateWeight),
         ]},
         { "<char>", [
             .. Alphabet.PlainCharacters.Select(c => (new[] { c }, config.CharWeight)),
