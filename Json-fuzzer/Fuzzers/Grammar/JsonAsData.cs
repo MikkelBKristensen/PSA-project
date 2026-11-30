@@ -170,11 +170,11 @@ public static class JsonAsData
             (["{", "<ws>", "}"], config.ObjectEmptyWeight),
         ]},
         { "<members>", [
-            (["<keyValue>"], config.MembersSingleWeight),
-            (["<keyValue>", ",", "<ws>", "<members>"], config.MembersMultipleWeight),
+            (["<member>"], config.MembersSingleWeight),
+            (["<member>", ",", "<members>"], config.MembersMultipleWeight),
         ]},
-        { "<keyValue>", [
-            (["<string>", "<ws>", ":", "<ws>", "<value>"], 1f),
+        { "<member>", [
+            (["<ws>", "<string>", "<ws>", ":", "<element>"], 1f),
         ]},
         { "<value>", [
             (["<string>"], config.ValueStringWeight),
@@ -267,9 +267,9 @@ public static class JsonAsData
             (["<wschar>", "<ws>"], config.WsMultipleWeight),
         ]},
         { "<wschar>", [
-            ([""], config.WsCharEmptyWeight),
             ([" "], config.WsCharSpaceWeight),
             (["\n"], config.WsCharNewlineWeight),
+            (["\r"], config.WsCharCarriageReturnWeight),
             (["\t"], config.WsCharTabWeight),
         ]},
     };

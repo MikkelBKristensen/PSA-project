@@ -76,6 +76,25 @@ public class GrammarRuleTests
     }
 
     [Fact]
+    public void Object_HasWhitespaceInEverySpotTheSpecAllows()
+    {
+        var config = new GeneratorConfig { MaxDepth = 1 };
+        var objects = Generate("<object>", config).ToList();
+
+        Assert.All(objects, o => JsonDocument.Parse(o));
+        Assert.Contains(objects, o => Regex.IsMatch(o, @"^\{\s+""")); // before the first key
+        Assert.Contains(objects, o => Regex.IsMatch(o, @",\s+""")); // before a later key
+        Assert.Contains(objects, o => Regex.IsMatch(o, @"""\s+:")); // after a key
+        Assert.Contains(objects, o => Regex.IsMatch(o, @":\s")); // before a value
+        Assert.Contains(objects, o => Regex.IsMatch(o, @"[^\s,{]\s+,")); // after a value, before a comma
+        Assert.Contains(objects, o => Regex.IsMatch(o, @"[^\s{]\s+\}$")); // after the last value
+        foreach (var ws in new[] { " ", "\n", "\r", "\t" })
+        {
+            Assert.Contains(objects, o => o.Contains(ws));
+        }
+    }
+
+    [Fact]
     public void LoneSurrogateWeight_ProducesLoneSurrogateEscapes()
     {
         var config = new GeneratorConfig

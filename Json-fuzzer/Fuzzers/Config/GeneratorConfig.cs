@@ -100,9 +100,9 @@ public record GeneratorConfig
     public float WsMultipleWeight = 1f;
 
     // <wschar>
-    public float WsCharEmptyWeight = 1f;
     public float WsCharSpaceWeight = 1f;
     public float WsCharNewlineWeight = 1f;
+    public float WsCharCarriageReturnWeight = 1f;
     public float WsCharTabWeight = 1f;
 
     public static GeneratorConfig Default()
@@ -128,9 +128,11 @@ public record GeneratorConfig
             IntDigitWeight = 0.2f,
             IntNegativeDigitWeight = 0.2f,
             DigitsSingleWeight = 0.1f,
+            // Half of the (now four) whitespace spots around each member stay empty.
+            WsEmptyWeight = 5f,
             WsSingleWeight = 5f,
-            WsCharEmptyWeight = 0.5f,
             WsCharNewlineWeight = 0.05f,
+            WsCharCarriageReturnWeight = 0.05f,
             WsCharTabWeight = 0.05f,
         };
     }
