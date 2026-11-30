@@ -89,9 +89,11 @@ public class GrammarAsDataTests(ITestOutputHelper outputHelper)
             var json = JsonAsData.GenerateJson(options);
             try
             {
-                var isEmpty = JsonNode.Parse(json) is JsonObject o && o.Count > 0;
+                // JsonDocument, as JsonObject rejects the duplicate keys the generator can produce.
+                var root = JsonDocument.Parse(json).RootElement;
+                var isNonEmptyObject = root.ValueKind == JsonValueKind.Object && root.EnumerateObject().Any();
 
-                Assert.True(isEmpty);
+                Assert.True(isNonEmptyObject);
             }
             catch (Exception e)
             {
