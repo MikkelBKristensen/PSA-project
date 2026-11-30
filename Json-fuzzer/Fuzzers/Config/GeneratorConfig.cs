@@ -11,6 +11,10 @@ public record GeneratorConfig
     public int MaxDepth = 10;
     public int MaxWidth = 10;
 
+    // <json>
+    public float RootObjectWeight = 1f;
+    public float RootAnyValueWeight = 1f;
+
     // <object>
     public float ObjectMembersWeight = 1f;
     public float ObjectEmptyWeight = 1f;
@@ -110,6 +114,7 @@ public record GeneratorConfig
         return new GeneratorConfig
         {
             MaxDepth = 63,
+            RootObjectWeight = 10f,
             ObjectMembersWeight = 10f,
             MembersSingleWeight = 5f,
             ValueBooleanWeight = 0.7f,

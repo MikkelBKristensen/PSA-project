@@ -95,6 +95,26 @@ public class GrammarRuleTests
     }
 
     [Fact]
+    public void Root_CanBeAnyValue_WithSurroundingWhitespace()
+    {
+        var documents = Generate("<json>", new GeneratorConfig { MaxDepth = 2 }).ToList();
+        var kinds = documents.Select(d => JsonDocument.Parse(d).RootElement.ValueKind).ToHashSet();
+
+        Assert.Equal(Enum.GetValues<JsonValueKind>().Except([JsonValueKind.Undefined]).ToHashSet(), kinds);
+        Assert.Contains(documents, d => char.IsWhiteSpace(d[0]));
+        Assert.Contains(documents, d => char.IsWhiteSpace(d[^1]));
+    }
+
+    [Fact]
+    public void Root_IsAlwaysObject_WithoutAnyValueWeight()
+    {
+        var config = new GeneratorConfig { MaxDepth = 2, RootAnyValueWeight = 0 };
+
+        Assert.All(Generate("<json>", config),
+            d => Assert.Equal(JsonValueKind.Object, JsonDocument.Parse(d).RootElement.ValueKind));
+    }
+
+    [Fact]
     public void LoneSurrogateWeight_ProducesLoneSurrogateEscapes()
     {
         var config = new GeneratorConfig

@@ -73,7 +73,7 @@ public static class JsonAsData
             GeneratorConfig config,
             int? seed = null)
     {
-        return GenerateFrom("<object>", config, seed);
+        return GenerateFrom("<json>", config, seed);
     }
 
     // Expands any symbol of the grammar, e.g. "<number>", so a single rule can be tested on its own.
@@ -165,6 +165,11 @@ public static class JsonAsData
 
     private static Dictionary<string, List<(string[] Production, float Weight)>> Grammar(GeneratorConfig config) => new()
     {
+        // The spec's root is any <element>; the object branch lets configs keep the root an object.
+        { "<json>", [
+            (["<ws>", "<object>", "<ws>"], config.RootObjectWeight),
+            (["<element>"], config.RootAnyValueWeight),
+        ]},
         { "<object>", [
             (["{", "<members>", "}"], config.ObjectMembersWeight),
             (["{", "<ws>", "}"], config.ObjectEmptyWeight),

@@ -39,7 +39,8 @@ public class GrammarAsDataTests(ITestOutputHelper outputHelper)
     {
         var options = GeneratorConfig.Default() with
         {
-            MaxWidth = 1
+            MaxWidth = 1,
+            RootAnyValueWeight = 0,
         };
 
         var json = JsonAsData.GenerateJson(options, _seed);
@@ -56,6 +57,7 @@ public class GrammarAsDataTests(ITestOutputHelper outputHelper)
         var options = new GeneratorConfig
         {
             ObjectMembersWeight = 0,
+            RootAnyValueWeight = 0,
         };
 
         for (int i = 0; i < 10000; i++)
@@ -82,6 +84,7 @@ public class GrammarAsDataTests(ITestOutputHelper outputHelper)
         {
             ObjectEmptyWeight = 0,
             MaxDepth = 10,
+            RootAnyValueWeight = 0,
         };
 
         for (int i = 0; i < 10000; i++)
@@ -111,6 +114,7 @@ public class GrammarAsDataTests(ITestOutputHelper outputHelper)
             CharactersMultipleWeight = 100,
             ObjectEmptyWeight = 0,
             MaxDepth = 10,
+            RootAnyValueWeight = 0,
         };
 
 
@@ -179,7 +183,7 @@ public class GrammarAsDataTests(ITestOutputHelper outputHelper)
     [Fact]
     public void VisualOutputTest()
     {
-        var options = GeneratorConfig.Default();
+        var options = GeneratorConfig.Default() with { RootAnyValueWeight = 0 };
 
         var json = JsonAsData.GenerateJson(options, _seed);
 
