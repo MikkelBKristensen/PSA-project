@@ -21,7 +21,7 @@ public record GeneratorConfig
 
     // <value>
     public float ValueStringWeight = 1f;
-    public float ValueIntWeight = 1f;
+    public float ValueNumberWeight = 1f;
     public float ValueBooleanWeight = 1f;
     public float ValueArrayWeight = 1f;
     public float ValueObjectWeight = 1f;
@@ -41,6 +41,20 @@ public record GeneratorConfig
 
     // <char>
     public float CharWeight = 1f;
+
+    // <fraction>
+    public float FractionEmptyWeight = 1f;
+    public float FractionWeight = 1f;
+
+    // <exponent>
+    public float ExponentEmptyWeight = 1f;
+    public float ExponentUpperWeight = 1f;
+    public float ExponentLowerWeight = 1f;
+
+    // <sign>
+    public float SignEmptyWeight = 1f;
+    public float SignPlusWeight = 1f;
+    public float SignMinusWeight = 1f;
 
     // <int>
     public float IntDigitWeight = 1f;
@@ -88,6 +102,9 @@ public record GeneratorConfig
             ArrayEmptyWeight = 0.05f,
             ElementsSingleWeight = 0.2f,
             CharactersMultipleWeight = 35f,
+            FractionWeight = 0.3f,
+            ExponentUpperWeight = 0.1f,
+            ExponentLowerWeight = 0.1f,
             IntDigitWeight = 0.2f,
             IntNegativeDigitWeight = 0.2f,
             DigitsSingleWeight = 0.1f,

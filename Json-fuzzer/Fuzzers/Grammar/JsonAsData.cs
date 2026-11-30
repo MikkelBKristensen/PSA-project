@@ -122,10 +122,9 @@ public static class JsonAsData
         { "<keyValue>", [
             (["<string>", "<ws>", ":", "<ws>", "<value>"], 1f),
         ]},
-        // TODO: Reintroduce float as <value> option
         { "<value>", [
             (["<string>"], config.ValueStringWeight),
-            (["<int>"], config.ValueIntWeight),
+            (["<number>"], config.ValueNumberWeight),
             (["<boolean>"], config.ValueBooleanWeight),
             (["<array>"], config.ValueArrayWeight),
             (["<object>"], config.ValueObjectWeight),
@@ -152,6 +151,23 @@ public static class JsonAsData
         { "<char>", [
             .. Alphabet.PlainCharacters.Select(c => (new[] { c }, config.CharWeight)),
         ]},
+        { "<number>", [
+            (["<int>", "<fraction>", "<exponent>"], 1f),
+        ]},
+        { "<fraction>", [
+            ([], config.FractionEmptyWeight),
+            ([".", "<digits>"], config.FractionWeight),
+        ]},
+        { "<exponent>", [
+            ([], config.ExponentEmptyWeight),
+            (["E", "<sign>", "<digits>"], config.ExponentUpperWeight),
+            (["e", "<sign>", "<digits>"], config.ExponentLowerWeight),
+        ]},
+        { "<sign>", [
+            ([], config.SignEmptyWeight),
+            (["+"], config.SignPlusWeight),
+            (["-"], config.SignMinusWeight),
+        ]},
         { "<int>", [
             (["<digit>"], config.IntDigitWeight),
             (["-", "<digit>"], config.IntNegativeDigitWeight),
@@ -176,8 +192,6 @@ public static class JsonAsData
             (["true"], config.BooleanTrueWeight),
             (["false"], config.BooleanFalseWeight),
         ]},
-        //{ "<float>", [["<digit>"], ["-", "<digit>"], ["-", "<digits>"], ["digits"]] },
-        //{ "<exponent>", ["1"] },
         { "<ws>", [
             ([], config.WsEmptyWeight),
             (["<wschar>"], config.WsSingleWeight),
