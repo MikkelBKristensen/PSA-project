@@ -1,6 +1,8 @@
-﻿using Fuzzers.Collections;
+﻿using System.Collections.Concurrent;
+using Fuzzers.Collections;
 using Fuzzers.Config;
 using Fuzzers.Util;
+using Microsoft.Extensions.Primitives;
 
 namespace Fuzzers.Grammar;
 
@@ -39,7 +41,9 @@ public static class JsonAsData
             effective = effective with { ElementsMultipleWeight = 0, MembersMultipleWeight = 0 };
         }
 
-        var options = Grammar(effective)[startSymbol];
+        var grammar = _grammarCache.GetOrAdd(effective, Grammar);
+
+        var options = grammar[startSymbol];
         var productions = options.RandomElementByWeight(option => option.Weight, rand).Production;
 
         if (_terminals.Contains(startSymbol))
@@ -113,6 +117,8 @@ public static class JsonAsData
         "<array>"
     };
 
+    private static readonly ConcurrentDictionary<GeneratorConfig,
+        Dictionary<string, List<(string[] Production, float Weight)>>> _grammarCache = new();
 
     // Terminals with too many alternatives to list in the grammar, generated in code instead.
     private static readonly Dictionary<string, Func<Random, string>> _generated = new()
@@ -279,3 +285,4 @@ public static class JsonAsData
         ]},
     };
 }
+
