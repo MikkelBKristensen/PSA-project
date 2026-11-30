@@ -4,6 +4,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fuzzers", "Fuzzers\Fuzzers.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fuzzers.Tests", "Fuzzers.Tests\Fuzzers.Tests.csproj", "{7F06CAB3-B4F4-45FF-A67E-EFC707E2FCFD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fuzzers.CLIRunner", "Fuzzers.CLIRunner\Fuzzers.CLIRunner.csproj", "{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -38,6 +40,18 @@ Global
 		{7F06CAB3-B4F4-45FF-A67E-EFC707E2FCFD}.Release|x64.Build.0 = Release|Any CPU
 		{7F06CAB3-B4F4-45FF-A67E-EFC707E2FCFD}.Release|x86.ActiveCfg = Release|Any CPU
 		{7F06CAB3-B4F4-45FF-A67E-EFC707E2FCFD}.Release|x86.Build.0 = Release|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Debug|x64.Build.0 = Debug|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Debug|x86.Build.0 = Debug|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Release|x64.ActiveCfg = Release|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Release|x64.Build.0 = Release|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Release|x86.ActiveCfg = Release|Any CPU
+		{F480F7A8-2BB8-4695-9D75-9DA50F5A0F22}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
