@@ -197,7 +197,7 @@ public class GrammarAsDataTests(ITestOutputHelper outputHelper)
     [Fact]
     public void FuzzConfigTest()
     {
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 400; i++)
         {
             var seed = _seed + i;
             var options = GeneratorConfig.RandomConfig(seed);
