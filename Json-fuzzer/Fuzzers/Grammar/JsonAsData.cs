@@ -68,6 +68,15 @@ public static class JsonAsData
             GeneratorConfig config,
             int? seed = null)
     {
+        return GenerateFrom("<object>", config, seed);
+    }
+
+    // Expands any symbol of the grammar, e.g. "<number>", so a single rule can be tested on its own.
+    public static string GenerateFrom(
+            string startSymbol,
+            GeneratorConfig config,
+            int? seed = null)
+    {
         if (config.MaxDepth <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(config), "MaxDepth must larger than 0");
@@ -80,7 +89,7 @@ public static class JsonAsData
 
         var rand = seed != null ? new Random(seed.Value) : new Random();
 
-        return Expand("<object>", config.MaxDepth, config.MaxWidth, rand, config);
+        return Expand(startSymbol, config.MaxDepth, config.MaxWidth, rand, config);
     }
 
     private static readonly List<string> _terminals =
@@ -146,12 +155,12 @@ public static class JsonAsData
         { "<int>", [
             (["<digit>"], config.IntDigitWeight),
             (["-", "<digit>"], config.IntNegativeDigitWeight),
-            (["-", "<digits>"], config.IntNegativeDigitsWeight),
-            (["<digits>"], config.IntDigitsWeight),
+            (["-", "<onenine>", "<digits>"], config.IntNegativeDigitsWeight),
+            (["<onenine>", "<digits>"], config.IntDigitsWeight),
         ]},
         { "<digits>", [
             (["<digit>"], config.DigitsSingleWeight),
-            (["<onenine>", "<digits>"], config.DigitsMultipleWeight),
+            (["<digit>", "<digits>"], config.DigitsMultipleWeight),
         ]},
         { "<digit>", [
             (["<zero>"], config.DigitZeroWeight),
