@@ -16,4 +16,46 @@
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- The coverage option rebuilds this project in coverage mode, so the runner needs to know where it is. -->
+        <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+            <_Parameter1>ProjectPath</_Parameter1>
+            <_Parameter2>$(MSBuildProjectFullPath)</_Parameter2>
+        </AssemblyAttribute>
+    </ItemGroup>
+
+    <!--
+      System.Text.Json coverage mode (-p:StjCoverage=true), built and run by the runner itself for its Coverage option.
+      Same setup as in ../Fuzzers.Tests/Fuzzers.Tests.csproj, which explains why it is needed.
+
+      Coverlet can only instrument IL-only assemblies next to the program that have a PDB. The shared framework's
+      System.Text.Json.dll is ReadyToRun (precompiled) and loaded from the dotnet install. So in this mode the
+      runner builds self-contained, and the framework copy in bin/ is overwritten with the IL-only package DLL,
+      plus the PDB that the runner downloads from the Microsoft symbol server.
+    -->
+    <PropertyGroup Condition="'$(StjCoverage)' == 'true'">
+        <RuntimeIdentifier>$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+        <SelfContained>true</SelfContained>
+        <DefineConstants>$(DefineConstants);STJ_COVERAGE</DefineConstants>
+        <!-- Same version as the runtime we build against, so the swapped-in DLL matches the rest of the framework. -->
+        <StjPackageVersion Condition="'$(StjPackageVersion)' == ''">$(BundledNETCoreAppPackageVersion)</StjPackageVersion>
+        <StjPackageDir>$(NuGetPackageRoot)system.text.json/$(StjPackageVersion)/lib/$(TargetFramework)/</StjPackageDir>
+        <!-- Per version: a PDB from another build silently makes Coverlet skip the DLL. -->
+        <StjSymbolsDir Condition="'$(StjSymbolsDir)' == ''">$(MSBuildProjectDirectory)/obj/stj-symbols/$(StjPackageVersion)/</StjSymbolsDir>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(StjCoverage)' == 'true'">
+        <!-- Download only: a PackageReference would be pruned or lose to the framework copy. -->
+        <PackageDownload Include="System.Text.Json" Version="[$(StjPackageVersion)]" />
+    </ItemGroup>
+
+    <Target Name="SwapInInstrumentableSystemTextJson" AfterTargets="Build" Condition="'$(StjCoverage)' == 'true'">
+        <Error Condition="!Exists('$(StjPackageDir)System.Text.Json.dll')"
+               Text="System.Text.Json $(StjPackageVersion) package not found at $(StjPackageDir). Run a restore with -p:StjCoverage=true first." />
+        <Error Condition="!Exists('$(StjSymbolsDir)System.Text.Json.pdb')"
+               Text="System.Text.Json.pdb not found in $(StjSymbolsDir). The runner downloads it with dotnet-symbol in coverage runs." />
+        <Copy SourceFiles="$(StjPackageDir)System.Text.Json.dll;$(StjSymbolsDir)System.Text.Json.pdb"
+              DestinationFolder="$(OutDir)" />
+    </Target>
+
 </Project>

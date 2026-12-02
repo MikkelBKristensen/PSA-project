@@ -1,0 +1,243 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+
+namespace Fuzzers.CLIRunner;
+
+// --Coverage: how much of System.Text.Json does a fuzz run reach? The same pipeline as coverage.sh, but around
+// this program instead of the tests:
+//   1. build a second copy of this project in coverage mode (-p:StjCoverage=true, see the .csproj), in which the
+//      framework's precompiled System.Text.Json.dll is replaced by the IL-only package DLL and its PDB,
+//   2. run that copy under Coverlet's console tool, with the same fuzz arguments minus the coverage ones,
+//   3. turn Coverlet's Cobertura file into HTML and text reports with ReportGenerator.
+// Coverlet instruments by rewriting System.Text.Json.dll on disk before it is loaded, so this process, which
+// has it loaded already, cannot measure itself. Hence the second copy.
+//
+// Needs network access to api.nuget.org (packages, tools), msdl.microsoft.com (the System.Text.Json PDB) and,
+// for source lines in the report, raw.githubusercontent.com.
+internal static class CoverageRunner
+{
+#if DEBUG
+    private const string Configuration = "Debug";
+#else
+    private const string Configuration = "Release";
+#endif
+
+    private static readonly string[] ExcludedAttributes =
+        ["GeneratedCodeAttribute", "CompilerGeneratedAttribute", "ExcludeFromCodeCoverageAttribute"];
+
+    public static int Run(RunnerOptions runner)
+    {
+#if STJ_COVERAGE
+        throw new InvalidOperationException(
+            "--Coverage builds and starts its own coverage copy of the runner. Run it from a normal build " +
+            "(without -p:StjCoverage=true).");
+#else
+        if (runner.RunTime <= 0) throw new ArgumentException("RunTime must be larger than 0 seconds.");
+
+        var project = ProjectPath();
+        // dotnet tool restore finds dotnet-tools.json by searching up from here.
+        var dir = Path.GetDirectoryName(project)!;
+        var outDir = Path.GetFullPath(runner.OutDir);
+        var coverageDir = Path.Combine(outDir, "coverage");
+        var rawDir = Path.Combine(coverageDir, "raw");
+        var reportDir = Path.Combine(coverageDir, "report");
+        var filteredDir = Path.Combine(reportDir, "filtered");
+
+        Step("Restoring tools and packages (coverage mode)");
+        Dotnet(dir, "tool", "restore");
+        Dotnet(dir, "restore", project, "-p:StjCoverage=true", "-v", "q");
+
+        // Where the restore put the System.Text.Json package, as MSBuild sees it.
+        var stj = Properties(dir, project, "StjPackageVersion", "StjPackageDir", "StjSymbolsDir");
+        var stjDll = Path.Combine(stj["StjPackageDir"], "System.Text.Json.dll");
+        var stjPdb = Path.Combine(stj["StjSymbolsDir"], "System.Text.Json.pdb");
+        Console.WriteLine($"    System.Text.Json {stj["StjPackageVersion"]}");
+        if (!File.Exists(stjDll)) throw new InvalidOperationException($"System.Text.Json package DLL not found at {stjDll}");
+
+        if (!File.Exists(stjPdb))
+        {
+            Step("Downloading System.Text.Json.pdb from the Microsoft symbol server");
+            Dotnet(dir, "dotnet-symbol", "--symbols", "--output", stj["StjSymbolsDir"], stjDll);
+        }
+
+        Step($"Building the coverage copy of the runner ({Configuration})");
+        Dotnet(dir, "build", project, "--no-restore", "-nologo", "-v", "q",
+            $"-p:Configuration={Configuration}", "-p:StjCoverage=true");
+        var build = Properties(dir, project, "TargetPath", "TargetDir", "AssemblyName");
+        // The apphost, not `dotnet <dll>`: the copy is self-contained, so the swapped System.Text.Json next to
+        // it is the one that gets loaded.
+        var exe = Path.Combine(build["TargetDir"], build["AssemblyName"] + (OperatingSystem.IsWindows() ? ".exe" : ""));
+
+        if (Directory.Exists(coverageDir)) Directory.Delete(coverageDir, recursive: true);
+
+        var fuzzArgs = runner.ForwardedArgs.Concat(["--OutDir", outDir]).ToList();
+        Step($"Fuzzing under Coverlet: {string.Join(' ', fuzzArgs)}");
+        List<string> coverlet =
+        [
+            "coverlet", build["TargetPath"],
+            "--target", exe,
+            // The "=" form, so Coverlet does not take the leading "--" of our own arguments for one of its options.
+            $"--targetargs={CommandLine(fuzzArgs)}",
+            "--output", rawDir + Path.DirectorySeparatorChar,
+            "--format", "cobertura",
+            "--skipautoprops",
+            // The PDB comes from the symbol server, so source paths are SourceLink URLs into dotnet/runtime.
+            "--use-source-link",
+            // None of those sources exist locally; without this Coverlet skips the module.
+            "--exclude-assemblies-without-sources", "None",
+        ];
+        foreach (var filter in Split(runner.CoverageInclude)) coverlet.AddRange(["--include", filter]);
+        foreach (var filter in Split(runner.CoverageExclude)) coverlet.AddRange(["--exclude", filter]);
+        foreach (var attribute in ExcludedAttributes) coverlet.AddRange(["--exclude-by-attribute", attribute]);
+
+        // A run with failing inputs (exit 1) still has coverage worth reporting; say so at the end instead.
+        var fuzzExit = Dotnet(dir, coverlet, allowFailure: true);
+
+        var reports = Directory.Exists(rawDir)
+            ? Directory.GetFiles(rawDir, "*.cobertura.xml", SearchOption.AllDirectories)
+            : [];
+        if (reports.Length == 0)
+            throw new InvalidOperationException($"No coverage file produced (Coverlet exit code {fuzzExit}).");
+        CheckSomethingWasInstrumented(reports, runner.CoverageInclude, stjDll, stjPdb);
+
+        Step("Building report");
+        var reportsArg = $"-reports:{string.Join(';', reports)}";
+        var title = $"Coverage of {runner.CoverageInclude} from {runner.RunTime:0.##} s of fuzzing";
+        Dotnet(dir, "reportgenerator", reportsArg, $"-targetdir:{reportDir}", "-reporttypes:Html;TextSummary",
+            $"-title:{title}", "-verbosity:Warning");
+
+        // Most of System.Text.Json is the serializer, which the fuzzer never touches, so the assembly-wide number is
+        // mostly noise. The focused report covers only the classes picked by ClassFilters (default: the parser).
+        var filtered = !string.IsNullOrWhiteSpace(runner.ClassFilters);
+        if (filtered)
+        {
+            Dotnet(dir, "reportgenerator", reportsArg, $"-targetdir:{filteredDir}", "-reporttypes:Html;TextSummary",
+                $"-classfilters:{runner.ClassFilters}", $"-title:{title}, classes {runner.ClassFilters}",
+                "-verbosity:Warning");
+
+            Console.WriteLine();
+            Console.WriteLine($"---- Classes matching {runner.ClassFilters} ----");
+            PrintSummary(Path.Combine(filteredDir, "Summary.txt"), classLines: 25);
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"---- Everything instrumented ({runner.CoverageInclude}) ----");
+        PrintSummary(Path.Combine(reportDir, "Summary.txt"), classLines: 0);
+
+        Console.WriteLine();
+        Console.WriteLine($"Full report:    {Path.Combine(reportDir, "index.html")}");
+        if (filtered) Console.WriteLine($"Focused report: {Path.Combine(filteredDir, "index.html")}");
+        if (fuzzExit != 0)
+            Console.Error.WriteLine(
+                $"WARNING: the fuzz run exited with {fuzzExit} (1: inputs failed to parse, see {Path.Combine(outDir, "failures")}).");
+        return fuzzExit;
+#endif
+    }
+
+    // The .csproj bakes its own path into the assembly, so the runner can rebuild itself from wherever it runs.
+    private static string ProjectPath()
+    {
+        var path = typeof(CoverageRunner).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "ProjectPath")?.Value;
+        if (path is null || !File.Exists(path))
+            throw new InvalidOperationException(
+                $"--Coverage rebuilds the runner from source, but its project ({path ?? "path unknown"}) was not found.");
+        return path;
+    }
+
+    // Coverlet skips a module it cannot instrument without failing the run, which gives an empty report.
+    private static void CheckSomethingWasInstrumented(string[] reports, string include, string stjDll, string stjPdb)
+    {
+        var xml = string.Concat(reports.Select(File.ReadAllText));
+        if (include.Contains("System.Text.Json") && !xml.Contains("package name=\"System.Text.Json\""))
+            throw new InvalidOperationException(
+                "System.Text.Json was not instrumented, so the coverage report is empty.\n" +
+                $"  Usual cause: {stjPdb} does not match {stjDll}.\n" +
+                $"  Delete {Path.GetDirectoryName(stjPdb)} and rerun.");
+        if (!xml.Contains("<package "))
+            throw new InvalidOperationException(
+                $"Nothing was instrumented, so the coverage report is empty. Check --CoverageInclude ({include}).");
+    }
+
+    // The coverage percentages from a ReportGenerator Summary.txt, plus the first classLines per-class lines.
+    private static void PrintSummary(string summaryFile, int classLines)
+    {
+        var lines = File.ReadAllLines(summaryFile);
+        var start = Array.FindIndex(lines, l => l.Trim() == "Summary");
+        if (start < 0) return;
+        var end = Array.FindIndex(lines, start, l => l.Trim().Length == 0);
+        if (end < 0) end = lines.Length;
+
+        foreach (var line in lines[start..end].Where(l => l.Contains("coverage:")))
+            Console.WriteLine(line);
+        foreach (var line in lines.Skip(end + 1).Where(l => l.Trim().Length > 0).Take(classLines))
+            Console.WriteLine(line);
+    }
+
+    private static void Step(string message) => Console.WriteLine($"==> {message}");
+
+    private static IEnumerable<string> Split(string filters) =>
+        filters.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    // `dotnet msbuild -getProperty` for two or more properties, which makes it print them as JSON.
+    private static Dictionary<string, string> Properties(string dir, string project, params string[] names)
+    {
+        List<string> args = ["msbuild", project, "-nologo", $"-p:Configuration={Configuration}", "-p:StjCoverage=true"];
+        args.AddRange(names.Select(n => $"-getProperty:{n}"));
+
+        var output = new StringBuilder();
+        Dotnet(dir, args, output: output);
+        using var json = JsonDocument.Parse(output.ToString());
+        return json.RootElement.GetProperty("Properties").EnumerateObject()
+            .ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
+    }
+
+    private static int Dotnet(string dir, params string[] args) => Dotnet(dir, args, allowFailure: false);
+
+    private static int Dotnet(string dir, IEnumerable<string> args, bool allowFailure = false, StringBuilder? output = null)
+    {
+        var info = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = dir,
+            UseShellExecute = false,
+            RedirectStandardOutput = output != null,
+        };
+        foreach (var arg in args) info.ArgumentList.Add(arg);
+        info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+
+        using var process = Process.Start(info)
+            ?? throw new InvalidOperationException("Could not start dotnet.");
+        if (output != null) output.Append(process.StandardOutput.ReadToEnd());
+        process.WaitForExit();
+
+        if (process.ExitCode != 0 && !allowFailure)
+            throw new InvalidOperationException(
+                $"`dotnet {string.Join(' ', info.ArgumentList)}` failed with exit code {process.ExitCode}.");
+        return process.ExitCode;
+    }
+
+    // Joins arguments into one command line that splits back into the same arguments (Windows/.NET rules).
+    private static string CommandLine(IEnumerable<string> args) => string.Join(' ', args.Select(Quote));
+
+    private static string Quote(string arg)
+    {
+        if (arg.Length > 0 && !arg.Any(c => char.IsWhiteSpace(c) || c == '"')) return arg;
+
+        var quoted = new StringBuilder("\"");
+        var backslashes = 0;
+        foreach (var c in arg)
+        {
+            if (c == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+            // Backslashes count double only right before a quote.
+            quoted.Append('\\', c == '"' ? backslashes * 2 + 1 : backslashes).Append(c);
+            backslashes = 0;
+        }
+        return quoted.Append('\\', backslashes * 2).Append('"').ToString();
+    }
+}

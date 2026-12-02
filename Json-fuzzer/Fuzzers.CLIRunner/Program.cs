@@ -11,34 +11,39 @@ public static class Program
     
     public static int Main(string[] args)
     {
-        
         try
         {
-            var config = ArgHelper(args);
-            Grammar.JsonAsData.GenerateJson(config);
+            var runner = new RunnerOptions();
+            var config = ArgHelper(args, runner);
+
+            // --Coverage reruns the same arguments in an instrumented copy and reports on it; otherwise just fuzz.
+            return runner.Coverage
+                ? CoverageRunner.Run(runner)
+                : FuzzLoop.Run(config, runner, args);
         }
-        catch (Exception)
+        // Bad arguments, or a failed step of the coverage run: the message says what went wrong.
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
         {
-            
+            Console.Error.WriteLine($"ERROR: {e.Message}");
+            return 1;
         }
-        
-        
-        return 0;
     }
 
-    private static GeneratorConfig ArgHelper(string[] args)
+    private static GeneratorConfig ArgHelper(string[] args, RunnerOptions runner)
     {
         var config = new GeneratorConfig();
         var fields = typeof(GeneratorConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
+        var runnerFields = typeof(RunnerOptions).GetFields(BindingFlags.Public | BindingFlags.Instance);
         string arg = string.Empty;
         
         
         for (int i = 0; i < args.Length; i++)
         {
             arg = args[i];
-            
+            var start = i;
+
             // Check whether next argument contains proper prefix and clean it.
-            if (!arg.StartsWith("--")) throw new ArgumentException($"{arg[i]} is not a valid argument.");
+            if (!arg.StartsWith("--")) throw new ArgumentException($"{arg} is not a valid argument.");
             arg = arg.Replace("--", "");
 
             if (_additionalArgs.Contains(arg))
@@ -46,37 +51,61 @@ public static class Program
                 HandleAdditionalArgs(arg);
                 continue;
             }
-            
-            
-            // Check for valid field in config.
-            if (!fields.Any(f => f.Name.Equals(arg))) throw new ArgumentException($"{arg[i]} is not a valid argument.");
 
-            try
+            // Options for the runner itself (RunTime, Seed, Coverage, ...), matched case-insensitively.
+            var runnerField = runnerFields.FirstOrDefault(f => f.Name.Equals(arg, StringComparison.OrdinalIgnoreCase));
+            if (runnerField != null)
             {
-                // Ensure argument value is not another argument
-                if (args[i+1].StartsWith("--")) throw new ArgumentException($"Missing value for argument {arg}.");
-                
-                var field = typeof(GeneratorConfig).GetField(arg)!;
-                if (!TryParseTo(field.FieldType, args[i + 1], out var o))
+                // A bool option is a flag: present means true, and it takes no value.
+                if (runnerField.FieldType == typeof(bool))
                 {
-                    throw new ArgumentException($"Invalid value: {args[i + 1]} for argument {arg}.");
+                    runnerField.SetValue(runner, true);
                 }
-                
-                // Set the parsed value to the argument field.
-                field.SetValue(config, o);
-                
-                // Increment i to not check the value as a new argument 
-                i++; 
+                else
+                {
+                    SetFromNextArg(runnerField, runner, args, i, arg);
+                    i++;
+                }
 
+                if (!RunnerOptions.CoverageOnly.Contains(runnerField.Name))
+                    runner.ForwardedArgs.AddRange(args[start..(i + 1)]);
+                continue;
             }
-            catch (IndexOutOfRangeException)
-            {
-                throw new ArgumentException($"Missing value for argument {arg}.");
-            }
+
+            // Check for valid field in config.
+            if (!fields.Any(f => f.Name.Equals(arg))) throw new ArgumentException($"{arg} is not a valid argument.");
+
+            SetFromNextArg(typeof(GeneratorConfig).GetField(arg)!, config, args, i, arg);
+
+            // Increment i to not check the value as a new argument
+            i++;
+            runner.ForwardedArgs.AddRange(args[start..(i + 1)]);
         }
 
         return config;
 
+    }
+
+    // Parses args[i + 1] as the value of the field and sets it on target.
+    private static void SetFromNextArg(FieldInfo field, object target, string[] args, int i, string arg)
+    {
+        try
+        {
+            // Ensure argument value is not another argument
+            if (args[i+1].StartsWith("--")) throw new ArgumentException($"Missing value for argument {arg}.");
+
+            if (!TryParseTo(field.FieldType, args[i + 1], out var o))
+            {
+                throw new ArgumentException($"Invalid value: {args[i + 1]} for argument {arg}.");
+            }
+
+            // Set the parsed value to the argument field.
+            field.SetValue(target, o);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            throw new ArgumentException($"Missing value for argument {arg}.");
+        }
     }
 
     private static void HandleAdditionalArgs(string arg)
@@ -94,6 +123,13 @@ public static class Program
                 {
                     Console.WriteLine($"{field.Name} = {field.GetValue(c)}");
                 }
+
+                var r = new RunnerOptions();
+                Console.WriteLine();
+                foreach (var field in typeof(RunnerOptions).GetFields(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    Console.WriteLine($"{field.Name} = {field.GetValue(r)}");
+                }
                 Environment.Exit(1);
                 break;
         }
@@ -101,7 +137,8 @@ public static class Program
     
     private static IEnumerable<string> _additionalArgs = new List<string>
     {
-        "help", "fuuuuck", "DefaultValues", "seed", "RunTime"
+        // Arguments without a value. Options with a value are fields of RunnerOptions or GeneratorConfig.
+        "help", "fuuuuck", "DefaultValues"
     };
     
     private static bool TryParseTo(Type type, string? input, out object? result)
