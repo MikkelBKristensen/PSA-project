@@ -8,6 +8,7 @@ namespace Fuzzers.CLIRunner;
 
 public static class Program
 {
+    
     public static int Main(string[] args)
     {
         
@@ -16,7 +17,7 @@ public static class Program
             var config = ArgHelper(args);
             Grammar.JsonAsData.GenerateJson(config);
         }
-        catch (Exception e)
+        catch (Exception)
         {
             
         }
@@ -28,7 +29,7 @@ public static class Program
     private static GeneratorConfig ArgHelper(string[] args)
     {
         var config = new GeneratorConfig();
-        var fields = typeof(GeneratorConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var fields = typeof(GeneratorConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
         string arg = string.Empty;
         
         
@@ -42,8 +43,7 @@ public static class Program
 
             if (_additionalArgs.Contains(arg))
             {
-                
-                // TODO: Handle additional Arguments
+                HandleAdditionalArgs(arg);
                 continue;
             }
             
@@ -56,16 +56,18 @@ public static class Program
                 // Ensure argument value is not another argument
                 if (args[i+1].StartsWith("--")) throw new ArgumentException($"Missing value for argument {arg}.");
                 
-                var property = typeof(GeneratorConfig).GetProperty(arg)!;
-                if (!TryParseTo(property.PropertyType, args[i + 1], out var o))
+                var field = typeof(GeneratorConfig).GetField(arg)!;
+                if (!TryParseTo(field.FieldType, args[i + 1], out var o))
                 {
                     throw new ArgumentException($"Invalid value: {args[i + 1]} for argument {arg}.");
                 }
                 
                 // Set the parsed value to the argument field.
-                property.SetValue(config, o);
+                field.SetValue(config, o);
                 
-                
+                // Increment i to not check the value as a new argument 
+                i++; 
+
             }
             catch (IndexOutOfRangeException)
             {
@@ -85,25 +87,22 @@ public static class Program
                 Console.WriteLine("Sucks to suck");
                 Environment.Exit(1); 
                 break;
-            case "default":
+            case "DefaultValues":
                 var c = new GeneratorConfig();
-                foreach (var prop in c.GetType().GetProperties())
+                var fields = typeof(GeneratorConfig).GetFields();
+                foreach (var field in fields)
                 {
-                    Console.WriteLine($"{prop.Name} = {prop.GetValue(c)}");
+                    Console.WriteLine($"{field.Name} = {field.GetValue(c)}");
                 }
                 Environment.Exit(1);
                 break;
         }
     }
     
-    
-
     private static IEnumerable<string> _additionalArgs = new List<string>
     {
-        "help", "fuuuuck", "default"
+        "help", "fuuuuck", "DefaultValues", "seed", "RunTime"
     };
-
-    
     
     private static bool TryParseTo(Type type, string? input, out object? result)
     {
