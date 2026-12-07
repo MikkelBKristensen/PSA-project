@@ -194,6 +194,8 @@ public record GeneratorConfig
         config.LoneSurrogateWeight = 0f;
         config.WsCommentWeight = 0f;
         config.RootEndsInLineCommentWeight = 0f;
+        config.MembersSingleTrailingCommaWeight = 0f;
+        config.ElementsSingleTrailingCommaWeight = 0f;
 
         return config;
     }
