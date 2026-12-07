@@ -45,16 +45,17 @@ public class Fuzzer
 
     private string Mutate(string input, int start)
     {
-        var mutators = Enum.GetValues<Fuzzes>();
+        var mutators = Config.Operations ?? Enum.GetValues<Fuzzes>();
         var mutationIndex = Random.Next(0, mutators.Length);
         var mutation = mutators[mutationIndex];
         var generatedMutation = GenerateReplacement();
 
         return mutation switch
         {
-            Fuzzes.Delete => Delete(input, start, start),
+            // Delete and Replace act on the single character at start, whatever the length of the replacement.
+            Fuzzes.Delete => Delete(input, start, start + 1),
             Fuzzes.Insert => Insert(input, start, generatedMutation),
-            Fuzzes.Replace => Replace(input, start, start + generatedMutation.Length, generatedMutation),
+            Fuzzes.Replace => Replace(input, start, start + 1, generatedMutation),
             // TODO: Implement FullFlip and BitFlip
             // Fuzzes.Flip => Flip(input, start, true),
             // Fuzzes.BitFlip => Flip(input, start),
@@ -103,7 +104,7 @@ public class Fuzzer
     private string Insert(string input, int index, string insert)
     {
         var beforeSpan = input.AsSpan()[..index];
-        var afterSpan = input.AsSpan()[(index + 1)..];
+        var afterSpan = input.AsSpan()[index..];
 
         return string.Concat(beforeSpan, insert, afterSpan);
     }
