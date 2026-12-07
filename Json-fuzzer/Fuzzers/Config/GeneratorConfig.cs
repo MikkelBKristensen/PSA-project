@@ -21,7 +21,7 @@ public record GeneratorConfig
 
     // <members>
     public float MembersSingleWeight = 1f;
-    public float MembersSingleTrailingCommaWeight = 0.001f;
+    public float MembersSingleTrailingCommaWeight = 0f;
     public float MembersMultipleWeight = 1f;
 
     // <value>
@@ -38,7 +38,7 @@ public record GeneratorConfig
 
     // <elements>
     public float ElementsSingleWeight = 1f;
-    public float ElementsSingleTrailingCommaWeight = 0.001f;
+    public float ElementsSingleTrailingCommaWeight = 0f;
     public float ElementsMultipleWeight = 1f;
 
     // <characters>
@@ -111,6 +111,40 @@ public record GeneratorConfig
     public float WsCharCarriageReturnWeight = 1f;
     public float WsCharTabWeight = 1f;
 
+    // Comments. Not part of JSON, but System.Text.Json reads them with JsonCommentHandling.Skip or Allow.
+    // The two weights that place comments are 0, so by default the output stays strict JSON.
+    // <ws>: a comment in a whitespace spot (any but the one between a property name and its colon).
+    public float WsCommentWeight = 0f;
+    // <json>: the document ends in a // comment with no line break after it.
+    public float RootEndsInLineCommentWeight = 0f;
+
+    // <comment>
+    public float SingleLineCommentWeight = 1f;
+    public float MultiLineCommentWeight = 1f;
+
+    // <singlelinecontent>, <multilinecontent>: how long a comment is
+    public float EmptyCommentContentWeight = 1f;
+    public float SingleCommentContentWeight = 1f;
+    public float MultiCommentContentWeight = 1f;
+
+    // <singlelinechar>, <multilinepiece>: what a comment holds. ASCII includes '"' and '\', which strings
+    // cannot hold unescaped. In /* */, a '*' is never followed by '/', so the comment does not end early.
+    public float CommentAsciiWeight = 1f;
+    public float CommentUnicodeWeight = 1f;
+    public float CommentStarWeight = 1f;
+    public float CommentSlashWeight = 1f;
+    // A line break inside a /* */ comment.
+    public float CommentLineBreakWeight = 1f;
+
+    // <stars>: a run of '*' inside a /* */ comment, and the one before its closing '/'
+    public float StarsSingleWeight = 1f;
+    public float StarsMultipleWeight = 1f;
+
+    // <lineend>: what ends a // comment (also used for line breaks inside /* */)
+    public float LineEndNewlineWeight = 1f;
+    public float LineEndCarriageReturnWeight = 1f;
+    public float LineEndCrLfWeight = 1f;
+
     public static GeneratorConfig Default()
     {
         return new GeneratorConfig
@@ -158,6 +192,8 @@ public record GeneratorConfig
 
         // Random configs should still only produce valid JSON.
         config.LoneSurrogateWeight = 0f;
+        config.WsCommentWeight = 0f;
+        config.RootEndsInLineCommentWeight = 0f;
 
         return config;
     }

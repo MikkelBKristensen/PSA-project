@@ -103,7 +103,7 @@ public static class JsonAsData
 
     private static readonly List<string> _terminals =
     [
-        "<zero>", "<wschar>", "<onenine>", "<char>"
+        "<zero>", "<wschar>", "<onenine>", "<char>", "<commentchar>"
     ];
     private static readonly HashSet<string> _widthElements = new HashSet<string>
     {
@@ -128,6 +128,7 @@ public static class JsonAsData
         { "<highSurrogate>", rand => Hex4(rand.Next(0xD800, 0xDC00), rand) },
         { "<lowSurrogate>", rand => Hex4(rand.Next(0xDC00, 0xE000), rand) },
         { "<loneSurrogate>", rand => Hex4(rand.Next(0xD800, 0xE000), rand) },
+        { "<commentunicodechar>", RandomCommentCodePoint },
     };
 
     // Picks the UTF-8 length (2, 3 or 4 bytes) first, so the long ones are not drowned out by the
@@ -141,6 +142,17 @@ public static class JsonAsData
             _ => rand.Next(0x10000, 0x110000),
         };
         return char.ConvertFromUtf32(codePoint);
+    }
+
+    // System.Text.Json rejects U+2028 and U+2029 (line and paragraph separator) inside a // comment, so comments
+    // get every other non-ASCII code point.
+    private static string RandomCommentCodePoint(Random rand)
+    {
+        while (true)
+        {
+            var c = RandomNonAsciiCodePoint(rand);
+            if (c is not ("\u2028" or "\u2029")) return c;
+        }
     }
 
     // Same idea for \uXXXX escapes: ASCII, 2-byte and 3-byte ranges equally often.
@@ -175,6 +187,8 @@ public static class JsonAsData
         { "<json>", [
             (["<ws>", "<object>", "<ws>"], config.RootObjectWeight),
             (["<element>"], config.RootAnyValueWeight),
+            // A // comment may also end the input instead of a line break.
+            (["<element>", "//", "<singlelinecontent>"], config.RootEndsInLineCommentWeight),
         ]},
         { "<object>", [
             (["{", "<members>", "}"], config.ObjectMembersWeight),
@@ -186,7 +200,9 @@ public static class JsonAsData
             (["<member>", ",", "<members>"], config.MembersMultipleWeight),
         ]},
         { "<member>", [
-            (["<ws>", "<string>", "<ws>", ":", "<element>"], 1f),
+            // System.Text.Json rejects a comment between a property name and its colon (in both Skip and Allow
+            // mode), so that spot only gets plain whitespace.
+            (["<ws>", "<string>", "<wsnocomment>", ":", "<element>"], 1f),
         ]},
         { "<value>", [
             (["<string>"], config.ValueStringWeight),
@@ -278,12 +294,82 @@ public static class JsonAsData
             ([], config.WsEmptyWeight),
             (["<wschar>"], config.WsSingleWeight),
             (["<wschar>", "<ws>"], config.WsMultipleWeight),
+            // Comments are not JSON; parsers accept them as an extension (JsonCommentHandling.Skip/Allow).
+            (["<comment>", "<ws>"], config.WsCommentWeight),
+        ]},
+        { "<wsnocomment>", [
+            ([], config.WsEmptyWeight),
+            (["<wschar>"], config.WsSingleWeight),
+            (["<wschar>", "<wsnocomment>"], config.WsMultipleWeight),
         ]},
         { "<wschar>", [
             ([" "], config.WsCharSpaceWeight),
             (["\n"], config.WsCharNewlineWeight),
             (["\r"], config.WsCharCarriageReturnWeight),
             (["\t"], config.WsCharTabWeight),
+        ]},
+        { "<comment>", [
+            (["<singlelinecomment>"], config.SingleLineCommentWeight),
+            (["<multilinecomment>"], config.MultiLineCommentWeight),
+        ]},
+
+        // "//" up to the end of the line: \n, \r or \r\n.
+        { "<singlelinecomment>", [
+            (["//", "<singlelinecontent>", "<lineend>"], 1f),
+        ]},
+        { "<singlelinecontent>", [
+            ([], config.EmptyCommentContentWeight),
+            (["<singlelinechar>"], config.SingleCommentContentWeight),
+            (["<singlelinechar>", "<singlelinecontent>"], config.MultiCommentContentWeight),
+        ]},
+        // Anything but a line break. '*' and '/' mean nothing special here.
+        { "<singlelinechar>", [
+            (["<commentchar>"], config.CommentAsciiWeight),
+            (["<commentunicodechar>"], config.CommentUnicodeWeight),
+            (["*"], config.CommentStarWeight),
+            (["/"], config.CommentSlashWeight),
+        ]},
+        { "<lineend>", [
+            (["\n"], config.LineEndNewlineWeight),
+            (["\r"], config.LineEndCarriageReturnWeight),
+            (["\r\n"], config.LineEndCrLfWeight),
+        ]},
+
+        // "/*" up to the first "*/". The content is pieces that can never form "*/": a character that is not '*',
+        // or a run of '*' followed by a character that is neither '*' nor '/'. The comment then ends in a run of '*'
+        // and a '/', so "/**/", "/***/" and "/*/*/" all come up.
+        { "<multilinecomment>", [
+            (["/*", "<multilinecontent>", "<stars>", "/"], 1f),
+        ]},
+        { "<multilinecontent>", [
+            ([], config.EmptyCommentContentWeight),
+            (["<multilinepiece>"], config.SingleCommentContentWeight),
+            (["<multilinepiece>", "<multilinecontent>"], config.MultiCommentContentWeight),
+        ]},
+        { "<multilinepiece>", [
+            (["<multilinecharnostar>"], 1f),
+            (["<stars>", "<multilinecharnostarnoslash>"], config.CommentStarWeight),
+        ]},
+        { "<multilinecharnostar>", [
+            (["<multilinecharnostarnoslash>"], 1f),
+            (["/"], config.CommentSlashWeight),
+        ]},
+        { "<multilinecharnostarnoslash>", [
+            (["<commentchar>"], config.CommentAsciiWeight),
+            (["<commentunicodechar>"], config.CommentUnicodeWeight),
+            (["<lineend>"], config.CommentLineBreakWeight),
+        ]},
+        { "<stars>", [
+            (["*"], config.StarsSingleWeight),
+            (["*", "<stars>"], config.StarsMultipleWeight),
+        ]},
+
+        // ASCII in comments: everything printable but '*' and '/' (which the rules above place), including the '"'
+        // and '\\' that strings cannot hold unescaped, plus tab.
+        { "<commentchar>", [
+            .. Alphabet.PlainCharacters.Where(c => c.Length == 1 && c[0] < 0x80 && c is not ("*" or "/"))
+                .Append("\"").Append("\\").Append("\t")
+                .Select(c => (new[] { c }, 1f)),
         ]},
     };
 }

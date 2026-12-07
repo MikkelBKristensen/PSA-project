@@ -21,3 +21,8 @@ Running the fuzzer
 ```sh
 dotnet run --project Fuzzers.CLIRunner -c Release -- --RunTime 10 --Coverage --CoverageExclude "[System.Text.Json]System.Text.Json.Nodes.*;[System.Text.Json]System.Text.Json.Serialization*;[System.Text.Json]System.Text.Json.JsonSerializer*;[System.Text.Json]System.Text.Json.UTF8JsonWriter"   
 ```
+
+Running with generation of trailing comma and comments
+```
+dotnet run --project Fuzzers.CLIRunner -c Release -- --MaxDepth 70 --RunTime 20 --Coverage --WsCommentWeight 1 --RootEndsInLineCommentWeight 0.3 --MembersSingleTrailingCommaWeight 0.001 --ElementsSingleTrailingCommaWeight 0.001 --CoverageExclude "[System.Text.Json]System.Text.Json.Nodes.*;[System.Text.Json]System.Text.Json.Serialization*;[System.Text.Json]System.Text.Json.JsonSerializer*;[System.Text.Json]System.Text.Json.UTF8JsonWriter" 
+```
