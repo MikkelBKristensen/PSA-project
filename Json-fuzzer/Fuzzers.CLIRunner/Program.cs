@@ -19,7 +19,7 @@ public static class Program
             // --Coverage reruns the same arguments in an instrumented copy and reports on it; otherwise just fuzz.
             return runner.Coverage
                 ? CoverageRunner.Run(runner)
-                : FuzzLoop.Run(config, runner, args);
+                : FuzzLoop.Run(config, runner, args).GetAwaiter().GetResult();
 
         }
         // Bad arguments, or a failed step of the coverage run: the message says what went wrong.

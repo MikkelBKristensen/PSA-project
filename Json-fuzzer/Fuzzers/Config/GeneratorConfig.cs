@@ -21,6 +21,7 @@ public record GeneratorConfig
 
     // <members>
     public float MembersSingleWeight = 1f;
+    public float MembersSingleTrailingCommaWeight = 0.001f;
     public float MembersMultipleWeight = 1f;
 
     // <value>
@@ -37,6 +38,7 @@ public record GeneratorConfig
 
     // <elements>
     public float ElementsSingleWeight = 1f;
+    public float ElementsSingleTrailingCommaWeight = 0.001f;
     public float ElementsMultipleWeight = 1f;
 
     // <characters>

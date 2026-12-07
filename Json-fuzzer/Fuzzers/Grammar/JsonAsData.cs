@@ -182,6 +182,7 @@ public static class JsonAsData
         ]},
         { "<members>", [
             (["<member>"], config.MembersSingleWeight),
+            (["<member>", ","], config.MembersSingleTrailingCommaWeight),
             (["<member>", ",", "<members>"], config.MembersMultipleWeight),
         ]},
         { "<member>", [
@@ -201,6 +202,7 @@ public static class JsonAsData
         ]},
         { "<elements>", [
             (["<element>"], config.ElementsSingleWeight),
+            (["<element>", ","], config.ElementsSingleTrailingCommaWeight),
             (["<element>", ",", "<elements>"], config.ElementsMultipleWeight),
         ]},
         { "<element>", [
