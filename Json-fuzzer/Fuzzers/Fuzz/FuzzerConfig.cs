@@ -4,6 +4,8 @@ public record FuzzerConfig()
 {
     public required int Mutations = 10;
     public required bool GenerateFatMutations = false;
+    // The mutations to choose from. Null means all of them.
+    public Fuzzes[]? Operations = null;
 
     public static FuzzerConfig Default() => new FuzzerConfig
     {
