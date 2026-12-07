@@ -14,8 +14,8 @@ namespace Fuzzers.CLIRunner;
 // Coverlet instruments by rewriting System.Text.Json.dll on disk before it is loaded, so this process, which
 // has it loaded already, cannot measure itself. Hence the second copy.
 //
-// Needs network access to api.nuget.org (packages, tools), msdl.microsoft.com (the System.Text.Json PDB) and,
-// for source lines in the report, raw.githubusercontent.com.
+// Needs network access to api.nuget.org (packages, tools), msdl.microsoft.com (the System.Text.Json PDB),
+// symbols.nuget.org (the other parsers' PDBs) and, for source lines in the report, raw.githubusercontent.com.
 internal static class CoverageRunner
 {
 #if DEBUG
@@ -69,6 +69,19 @@ internal static class CoverageRunner
         // The apphost, not `dotnet <dll>`: the copy is self-contained, so the swapped System.Text.Json next to
         // it is the one that gets loaded.
         var exe = Path.Combine(build["TargetDir"], build["AssemblyName"] + (OperatingSystem.IsWindows() ? ".exe" : ""));
+
+        // The other parsers' package DLLs ship without PDBs, and Coverlet skips a DLL without one. The cache is keyed
+        // by PDB id, so a package update fetches the matching PDB instead of reusing a stale one.
+        string[] parserDlls = ["Newtonsoft.Json.dll", "SimdJson.Net.dll"];
+        Step("Downloading PDBs of the other parsers from the symbol servers");
+        Dotnet(dir, [
+            "dotnet-symbol", "--symbols", "--microsoft-symbol-server",
+            "--server-path", "https://symbols.nuget.org/download/symbols",
+            "--cache-directory", Path.Combine(dir, "obj", "symbol-cache"),
+            "--output", build["TargetDir"], ..parserDlls.Select(d => Path.Combine(build["TargetDir"], d)),
+        ], allowFailure: true);
+        foreach (var dll in parserDlls.Where(d => !File.Exists(Path.Combine(build["TargetDir"], Path.ChangeExtension(d, ".pdb")))))
+            Console.Error.WriteLine($"WARNING: no PDB found for {dll}, so it is not instrumented.");
 
         if (Directory.Exists(coverageDir)) Directory.Delete(coverageDir, recursive: true);
 

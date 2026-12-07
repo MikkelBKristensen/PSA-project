@@ -26,7 +26,7 @@ public class JSON
         {
             if (keyValues.Length == 0) return "";
             string s = string.Empty;
-            for (int i = 0; i < keyValues.Length-1; i++)
+            for (int i = 0; i < keyValues.Length - 1; i++)
             {
                 s += keyValues[i] + ",";
             }
@@ -59,7 +59,7 @@ public class JSON
         {
             if (values.Length == 0) return "";
             string s = string.Empty;
-            for (int i = 0; i < values.Length-1; i++)
+            for (int i = 0; i < values.Length - 1; i++)
             {
                 s += values[i] + ",";
             }

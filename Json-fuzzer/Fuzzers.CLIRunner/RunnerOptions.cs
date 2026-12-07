@@ -18,7 +18,7 @@ public class RunnerOptions
     public bool Coverage;
 
     // Coverlet filters: what gets instrumented at all. ';'-separated "[Assembly]Type" expressions.
-    public string CoverageInclude = "[System.Text.Json]*";
+    public string CoverageInclude = "[System.Text.Json]*;[Newtonsoft.Json]*;[SimdJson.Net]*";
     public string CoverageExclude = "";
 
     // ReportGenerator class filters for the second, focused report. ';'-separated, '+' includes, '-' excludes.

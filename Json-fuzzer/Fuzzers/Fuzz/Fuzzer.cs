@@ -1,26 +1,32 @@
-using System.Collections;
 using System.Text;
-using System.Text.Unicode;
 using Fuzzers.Util;
 
 namespace Fuzzers.Fuzz;
 
 public class Fuzzer
 {
-    private FuzzerConfig _config { get; init; }
-    private Random _random { get; init; }
+    private FuzzerConfig Config { get; init; }
+    private Random Random { get; init; }
+    private ISet<char> IgnoredCharacters { get; init; }
 
-    public Fuzzer(FuzzerConfig config, int? seed = null)
+    public Fuzzer(FuzzerConfig config, ISet<char>? ignoredCharacters = null, int? seed = null)
     {
-        _config = config;
-        _random = seed is null ? Random.Shared : new Random(seed.Value);
+        IgnoredCharacters = ignoredCharacters ?? new HashSet<char>();
+        Config = config;
+        Random = seed is null ? Random.Shared : new Random(seed.Value);
     }
 
     public string Fuzz(string input)
     {
-        for (int i = 0; i < _config.Mutations; i++)
+        for (int i = 0; i < Config.Mutations; i++)
         {
-            var index = _random.Next(0, input.Length);
+            var index = Random.Next(0, input.Length);
+
+            if (IgnoredCharacters.Contains(input[index]))
+            {
+                i--;
+                continue;
+            }
 
             input = Mutate(input, index);
         }
@@ -31,7 +37,7 @@ public class Fuzzer
     private string Mutate(string input, int start)
     {
         var mutators = Enum.GetValues<Fuzzes>();
-        var mutationIndex = _random.Next(0, mutators.Length);
+        var mutationIndex = Random.Next(0, mutators.Length);
         var mutation = mutators[mutationIndex];
         var generatedMutation = GenerateReplacement();
 
@@ -46,16 +52,16 @@ public class Fuzzer
             _ => ""
         };
     }
-    
+
     private string Flip(string input, int index, bool fullFlip = false)
     {
         var bytes = Encoding.UTF8.GetBytes(input[index].ToString());
-        
+
         // TODO: Implement bitFlip
         if (!fullFlip)
         {
-            var randByte = bytes[_random.Next(0, bytes.Length)];
-            var bitIndex = (byte)(1 << _random.Next(0, 8));
+            var randByte = bytes[Random.Next(0, bytes.Length)];
+            var bitIndex = (byte)(1 << Random.Next(0, 8));
             // return Encoding.UTF8.GetString(i);
         }
 
@@ -75,9 +81,9 @@ public class Fuzzer
 
     private string GenerateReplacement()
     {
-        if (!_config.GenerateFatMutations)
+        if (!Config.GenerateFatMutations)
         {
-            var index = _random.Next(0, Alphabet.PlainCharacters.Length);
+            var index = Random.Next(0, Alphabet.PlainCharacters.Length);
 
             return Alphabet.PlainCharacters[index];
         }

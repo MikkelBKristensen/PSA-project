@@ -8,7 +8,7 @@ namespace Fuzzers.CLIRunner;
 
 public static class Program
 {
-    
+
     public static int Main(string[] args)
     {
         try
@@ -20,6 +20,7 @@ public static class Program
             return runner.Coverage
                 ? CoverageRunner.Run(runner)
                 : FuzzLoop.Run(config, runner, args);
+
         }
         // Bad arguments, or a failed step of the coverage run: the message says what went wrong.
         catch (Exception e) when (e is ArgumentException or InvalidOperationException)
@@ -35,8 +36,8 @@ public static class Program
         var fields = typeof(GeneratorConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
         var runnerFields = typeof(RunnerOptions).GetFields(BindingFlags.Public | BindingFlags.Instance);
         string arg = string.Empty;
-        
-        
+
+
         for (int i = 0; i < args.Length; i++)
         {
             arg = args[i];
@@ -92,7 +93,7 @@ public static class Program
         try
         {
             // Ensure argument value is not another argument
-            if (args[i+1].StartsWith("--")) throw new ArgumentException($"Missing value for argument {arg}.");
+            if (args[i + 1].StartsWith("--")) throw new ArgumentException($"Missing value for argument {arg}.");
 
             if (!TryParseTo(field.FieldType, args[i + 1], out var o))
             {
@@ -114,7 +115,7 @@ public static class Program
         {
             case "help":
                 Console.WriteLine("Sucks to suck");
-                Environment.Exit(1); 
+                Environment.Exit(1);
                 break;
             case "DefaultValues":
                 var c = new GeneratorConfig();
@@ -134,13 +135,13 @@ public static class Program
                 break;
         }
     }
-    
+
     private static IEnumerable<string> _additionalArgs = new List<string>
     {
         // Arguments without a value. Options with a value are fields of RunnerOptions or GeneratorConfig.
         "help", "fuuuuck", "DefaultValues"
     };
-    
+
     private static bool TryParseTo(Type type, string? input, out object? result)
     {
         result = null;
