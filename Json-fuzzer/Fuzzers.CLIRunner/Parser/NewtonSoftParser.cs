@@ -2,9 +2,9 @@ using Newtonsoft.Json.Linq;
 
 namespace Fuzzers.CLIRunner.Parser;
 
-public class NewtonSoftParser : IParser<JToken>
+public class NewtonSoftParser : IParser
 {
-    public JToken Parse(string input)
+    public object Parse(string input)
     {
         return JToken.Parse(input);
     }

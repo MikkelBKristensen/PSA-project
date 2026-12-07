@@ -8,10 +8,12 @@ public class Fuzzer
     private FuzzerConfig Config { get; init; }
     private Random Random { get; init; }
     private ISet<char> IgnoredCharacters { get; init; }
+    private ISet<int> Visisted { get; init; }
 
     public Fuzzer(FuzzerConfig config, ISet<char>? ignoredCharacters = null, int? seed = null)
     {
         IgnoredCharacters = ignoredCharacters ?? new HashSet<char>();
+        Visisted = new HashSet<int>();
         Config = config;
         Random = seed is null ? Random.Shared : new Random(seed.Value);
     }
@@ -20,10 +22,17 @@ public class Fuzzer
     {
         for (int i = 0; i < Config.Mutations; i++)
         {
+            if (Visisted.Count == input.Length)
+            {
+                return input;
+            }
+
             var index = Random.Next(0, input.Length);
 
             if (IgnoredCharacters.Contains(input[index]))
             {
+                Visisted.Add(index);
+
                 i--;
                 continue;
             }

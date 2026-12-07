@@ -13,6 +13,9 @@ public class RunnerOptions
     // Failing inputs go to <OutDir>/failures, the coverage report to <OutDir>/coverage.
     public string OutDir = "fuzz-out";
 
+    // Can be System, SIMD, or NewtonSoft
+    public string Parser = "System";
+
     // Measure coverage of System.Text.Json: rebuilds this project in coverage mode and reruns it under Coverlet.
     // A flag, it takes no value.
     public bool Coverage;

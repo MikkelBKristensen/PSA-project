@@ -1,8 +1,8 @@
 namespace Fuzzers.CLIRunner.Parser;
 
-public interface IParser<TJsonDocument>
+public interface IParser
 {
-    TJsonDocument Parse(string input);
+    object Parse(string input);
     //string Serialize(object json);
     //object Deserialize(TJsonDocument json);
 }

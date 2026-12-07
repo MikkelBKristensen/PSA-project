@@ -2,9 +2,9 @@ using System.Text.Json;
 
 namespace Fuzzers.CLIRunner.Parser;
 
-public class SystemParser : IParser<JsonDocument>
+public class SystemParser : IParser
 {
-    public JsonDocument Parse(string input)
+    public object Parse(string input)
     {
         return JsonDocument.Parse(input);
     }

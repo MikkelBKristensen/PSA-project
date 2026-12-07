@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Fuzzers.CLIRunner.Parser;
 using Fuzzers.Config;
 using Fuzzers.Grammar;
 
@@ -11,6 +12,13 @@ namespace Fuzzers.CLIRunner;
 internal static class FuzzLoop
 {
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(5);
+
+    private static IParser GetParser(string argument) => argument.ToLowerInvariant() switch
+    {
+        "simd" => new SimdParser(),
+        "newtonsoft" => new NewtonSoftParser(),
+        _ => new SystemParser()
+    };
 
     public static int Run(GeneratorConfig config, RunnerOptions runner, string[] args)
     {
@@ -38,8 +46,9 @@ internal static class FuzzLoop
 
             try
             {
-                using var document = JsonDocument.Parse(json);
-                var doc = document.Deserialize<Object>();
+                var parser = GetParser(runner.Parser);
+                Console.WriteLine($"Parsing with: {parser.GetType().Name}");
+                var document = parser.Parse(json);
             }
             // Not just JsonException: any other exception type out of the parser is an even more interesting find.
             catch (Exception e)

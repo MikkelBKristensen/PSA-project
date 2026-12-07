@@ -2,11 +2,11 @@ using SimdJson;
 
 namespace Fuzzers.CLIRunner.Parser;
 
-public class SimdParser : IParser<JsonDocument>
+public class SimdParser : IParser
 {
     private SimdJsonParser _parser = new();
 
-    public JsonDocument Parse(string input)
+    public object Parse(string input)
     {
         return _parser.Parse(input);
     }
