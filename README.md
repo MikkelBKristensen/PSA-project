@@ -14,3 +14,10 @@ Set null as key during mutation
 ## AI Usage
 
 AI was used to generate the scripts used for running tests with code coverage metrics.
+
+
+## Commonly used commands
+Running the fuzzer
+```sh
+dotnet run --project Fuzzers.CLIRunner -c Release -- --RunTime 10 --Coverage --CoverageExclude "[System.Text.Json]System.Text.Json.Nodes.*;[System.Text.Json]System.Text.Json.Serialization*;[System.Text.Json]System.Text.Json.JsonSerializer*;[System.Text.Json]System.Text.Json.UTF8JsonWriter"   
+```
