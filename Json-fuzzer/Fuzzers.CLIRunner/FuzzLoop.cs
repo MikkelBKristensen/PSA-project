@@ -39,6 +39,7 @@ internal static class FuzzLoop
             try
             {
                 using var document = JsonDocument.Parse(json);
+                var doc = document.Deserialize<Object>();
             }
             // Not just JsonException: any other exception type out of the parser is an even more interesting find.
             catch (Exception e)
