@@ -78,6 +78,9 @@ internal static class CoverageRunner
         // by PDB id, so a package update fetches the matching PDB instead of reusing a stale one.
         string[] parserDlls = ["Newtonsoft.Json.dll", "SimdJson.Net.dll"];
         Step("Downloading PDBs of the other parsers from the symbol servers");
+        // dotnet-symbol never overwrites a file, so a PDB left from an earlier package version would stay next to the
+        // new DLL, and Coverlet skips a DLL whose PDB does not match. Fetch them afresh (from the cache) every time.
+        foreach (var dll in parserDlls) File.Delete(Path.Combine(build["TargetDir"], Path.ChangeExtension(dll, ".pdb")));
         Dotnet(dir, [
             "dotnet-symbol", "--symbols", "--microsoft-symbol-server",
             "--server-path", "https://symbols.nuget.org/download/symbols",

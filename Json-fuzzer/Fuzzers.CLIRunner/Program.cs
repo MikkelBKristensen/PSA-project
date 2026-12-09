@@ -20,7 +20,6 @@ public static class Program
             return runner.Coverage
                 ? CoverageRunner.Run(runner)
                 : FuzzLoop.Run(config, runner, args).GetAwaiter().GetResult();
-
         }
         // Bad arguments, or a failed step of the coverage run: the message says what went wrong.
         catch (Exception e) when (e is ArgumentException or InvalidOperationException)

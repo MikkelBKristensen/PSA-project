@@ -29,6 +29,10 @@ public class RunnerOptions
     // Can be System, SIMD, or NewtonSoft
     public string Parser = "System";
 
+    // Just parse each document once, with no extra exercises or checks, so all parsers are fuzzed the same way.
+    // Only changes System: the other parsers always run bare. A flag, it takes no value.
+    public bool Bare;
+
     // Measure coverage of System.Text.Json: rebuilds this project in coverage mode and reruns it under Coverlet.
     // A flag, it takes no value.
     public bool Coverage;

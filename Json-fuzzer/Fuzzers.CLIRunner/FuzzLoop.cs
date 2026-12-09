@@ -107,7 +107,7 @@ internal static class FuzzLoop
 
             try
             {
-                if (await Parse(parser, mode, text, documentSeed)) valid++;
+                if (await Parse(parser, mode, text, documentSeed, runner.Bare)) valid++;
             }
             // A FuzzFinding names the exercise that found it; anything else escaped the exercises' own checks.
             catch (Exception e)
@@ -137,10 +137,10 @@ internal static class FuzzLoop
     }
 
     // Returns whether the parser accepted the document.
-    private static async Task<bool> Parse(IParser parser, FuzzMode mode, string text, int documentSeed)
+    private static async Task<bool> Parse(IParser parser, FuzzMode mode, string text, int documentSeed, bool bare)
     {
-        // System.Text.Json is the parser under test, so it gets the full set of exercises.
-        if (parser is SystemParser)
+        // System.Text.Json is the parser under test, so it gets the full set of exercises, unless --Bare.
+        if (parser is SystemParser && !bare)
         {
             if (mode == FuzzMode.Grammar)
             {
@@ -155,7 +155,8 @@ internal static class FuzzLoop
         // parser itself count.
         try
         {
-            parser.Parse(text);
+            // JsonDocument rents pooled buffers until it is disposed.
+            (parser.Parse(text) as IDisposable)?.Dispose();
             return true;
         }
         catch (Exception e) when (mode != FuzzMode.Grammar && !IsCrash(e))
