@@ -1,0 +1,8 @@
+{
+  "name": "Widget",
+  "id": 42,
+  "price": 19.99,
+  "inStock": true,
+  "tags": ["tools", "hardware"],
+  "dimensions": { "width": 10, "height": 2.5, "unit": "cm" }
+}

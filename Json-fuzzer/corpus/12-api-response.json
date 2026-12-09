@@ -1,0 +1,9 @@
+{
+  "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+  "created": "2026-12-09T11:03:00Z",
+  "updated": "2026-12-09T11:03:00.1234567+01:00",
+  "user": {"login": "octocat", "id": 583231, "site_admin": false},
+  "payload": "SGVsbG8sIFdvcmxkIQ==",
+  "scores": [98.5, 87, 91.25],
+  "next": null
+}

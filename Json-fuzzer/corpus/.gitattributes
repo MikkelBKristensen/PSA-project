@@ -1,0 +1,2 @@
+# Seed documents are byte-exact inputs: keep Git from changing their line endings.
+*.json -text
