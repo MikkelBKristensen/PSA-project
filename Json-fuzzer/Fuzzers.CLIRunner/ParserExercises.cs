@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -16,6 +17,10 @@ namespace Fuzzers.CLIRunner;
 //
 // All random choices (split points, chunk sizes, options) come from the document seed, so a finding can be
 // replayed with JsonAsData.GenerateJson(config, seed) + ParserExercises.Run(json, seed).
+//
+// Mutated documents (RunMutated) are usually not valid JSON, so there is no right answer to check them against.
+// Instead every way of reading one must reach the same verdict: all accept it with the same result, or all reject it
+// with a JsonException. Rejecting it is what runs the parser's error handling.
 internal static class ParserExercises
 {
     private static readonly JsonCommentHandling[] CommentHandlings =
@@ -129,6 +134,296 @@ internal static class ParserExercises
         catch (Exception e)
         {
             throw new FuzzFinding(step, $"unexpected {e.GetType().Name}: {e.Message}", e);
+        }
+    }
+
+    // ---- Mutated input ------------------------------------------------------------------------------------------
+
+    // Accepted (Tokens or Root set) or rejected (Error set) by one way of reading the document.
+    private readonly record struct Verdict(string Path, List<Token>? Tokens, JsonElement? Root, Exception? Error)
+    {
+        public bool Accepted => Error == null;
+        public override string ToString() => Accepted ? $"{Path}: accepted" : $"{Path}: {Error!.GetType().Name}: {Error.Message}";
+    }
+
+    // Returns whether the document is still valid (strict) JSON.
+    public static async Task<bool> RunMutated(string text, int seed)
+    {
+        var rand = new Random(~seed);
+        // Lone surrogates from the mutations stay invalid bytes instead of becoming U+FFFD.
+        var utf8 = Wtf8.GetBytes(text);
+        var loneSurrogates = Wtf8.HasLoneSurrogate(text);
+        var step = "JsonDocument.Parse(bytes)";
+
+        try
+        {
+            var strict = DocumentVerdict(step, () => JsonDocument.Parse(utf8));
+
+            // The string API transcodes to UTF-8 first and refuses text with a lone surrogate (ArgumentException);
+            // otherwise it must agree with the bytes.
+            step = "JsonDocument.Parse(string)";
+            var fromString = DocumentVerdict(step, () => JsonDocument.Parse(text));
+            if (loneSurrogates)
+            {
+                if (fromString.Error is not ArgumentException)
+                    throw new FuzzFinding(step, $"text with a lone surrogate should throw ArgumentException, got {fromString}");
+            }
+            else
+            {
+                AllAgree("JsonDocument.Parse, string and bytes", [strict, fromString]);
+            }
+
+            // Still valid JSON (the mutations missed, or cancelled out), with strings that can all be read:
+            // everything Run does applies.
+            if (strict.Accepted && !loneSurrogates && AllStringsReadable(utf8))
+            {
+                await Run(text, seed);
+                return true;
+            }
+
+            // Every way of reading it, all with the same random options, must reach the same verdict.
+            step = "Agreement between ways of reading";
+            await CheckAgreement(utf8, rand);
+
+            // The reader only checks the UTF-8 and the escapes inside a string when the string is read, so a document
+            // with a broken character or an escaped lone surrogate in a string can be accepted. Reading those strings
+            // must then fail with InvalidOperationException, which is what the API documents.
+            if (strict.Accepted)
+            {
+                step = "Reading strings with invalid UTF-8 or UTF-16";
+                using var document = JsonDocument.Parse(utf8);
+                WalkInvalidUtf8(document.RootElement);
+                var reader = new Utf8JsonReader(utf8);
+                while (reader.Read())
+                {
+                    try
+                    {
+                        ExerciseGetters(ref reader);
+                    }
+                    catch (InvalidOperationException) when (reader.TokenType is JsonTokenType.String or JsonTokenType.PropertyName or JsonTokenType.Comment)
+                    {
+                    }
+                }
+            }
+
+            return strict.Accepted;
+        }
+        catch (FuzzFinding)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            throw new FuzzFinding(step, $"unexpected {e.GetType().Name}: {e.Message}", e);
+        }
+    }
+
+    private static bool AllStringsReadable(byte[] utf8)
+    {
+        var reader = new Utf8JsonReader(utf8);
+        while (reader.Read())
+        {
+            if (reader.TokenType is not (JsonTokenType.String or JsonTokenType.PropertyName)) continue;
+            try
+            {
+                reader.GetString();
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static async Task CheckAgreement(byte[] utf8, Random rand)
+    {
+        var readerOptions = RandomReaderOptions(rand, comments: false);
+        // JsonDocument and the serializer do not support JsonCommentHandling.Allow; Skip accepts the same documents.
+        var skipComments = readerOptions.CommentHandling != JsonCommentHandling.Disallow;
+        var documentOptions = new JsonDocumentOptions
+        {
+            CommentHandling = skipComments ? JsonCommentHandling.Skip : JsonCommentHandling.Disallow,
+            AllowTrailingCommas = readerOptions.AllowTrailingCommas,
+        };
+        // The cached serializer options allow trailing commas when the buffer size is a multiple of 3.
+        var sizes = Enumerable.Range(1, MaxBufferSize).Where(n => n % 3 == 0 == readerOptions.AllowTrailingCommas).ToArray();
+        var serializerOptions = SerializerOptions[sizes[rand.Next(sizes.Length)], 1, skipComments ? 1 : 0];
+        var segmented = Split(utf8, rand);
+
+        List<Verdict> readers =
+        [
+            ReaderVerdict("Utf8JsonReader (span)", () => ReadSpan(utf8, readerOptions, getters: false)),
+            ReaderVerdict("Utf8JsonReader (multi-segment)", () => ReadSequence(segmented, readerOptions, getters: false)),
+            ReaderVerdict("Utf8JsonReader (in chunks)", () => ReadChunked(utf8, readerOptions, rand, segmented: false, trySkip: false)),
+            ReaderVerdict("Utf8JsonReader (multi-segment, in chunks)", () => ReadChunked(utf8, readerOptions, rand, segmented: true, trySkip: false)),
+        ];
+        List<Verdict> documents =
+        [
+            DocumentVerdict("JsonDocument.Parse(bytes)", () => JsonDocument.Parse(utf8, documentOptions)),
+            DocumentVerdict("JsonDocument.Parse(multi-segment sequence)", () => JsonDocument.Parse(segmented, documentOptions)),
+            DocumentVerdict("JsonSerializer.Deserialize<JsonElement>(span)", () => JsonSerializer.Deserialize<JsonElement>(utf8, serializerOptions)),
+        ];
+        // The stream APIs skip a leading UTF-8 byte order mark and the others do not, as documented, so a document
+        // that starts with one is left out of this comparison for them.
+        if (!utf8.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]))
+        {
+            documents.Add(DocumentVerdict("JsonDocument.Parse(Stream)", () => JsonDocument.Parse(new TrickleStream(utf8, rand), documentOptions)));
+            documents.Add(await DocumentVerdictAsync("JsonDocument.ParseAsync(Stream)", async () => await JsonDocument.ParseAsync(new TrickleStream(utf8, rand), documentOptions)));
+            documents.Add(await DocumentVerdictAsync("JsonSerializer.DeserializeAsync<JsonElement>(Stream, small buffer)",
+                async () => await JsonSerializer.DeserializeAsync<JsonElement>(new TrickleStream(utf8, rand), serializerOptions)));
+        }
+
+        var where = $"Agreement between ways of reading (comments {readerOptions.CommentHandling}, trailing commas {(readerOptions.AllowTrailingCommas ? "allowed" : "not allowed")})";
+
+        // In Allow mode comments are tokens, so the readers accept documents that the others (Skip) do not: a document
+        // that is nothing but comments. The readers are then compared among themselves, and the rest with a reader in
+        // Skip mode; the Allow and Skip readers must agree except on such a document.
+        if (readerOptions.CommentHandling == JsonCommentHandling.Allow)
+        {
+            var skipOptions = readerOptions with { CommentHandling = JsonCommentHandling.Skip };
+            var skipReader = ReaderVerdict("Utf8JsonReader (span, comments Skip)", () => ReadSpan(utf8, skipOptions, getters: false));
+            AllAgree(where, readers);
+            AllAgree(where, [skipReader, .. documents]);
+
+            var onlyComments = readers[0].Accepted && readers[0].Tokens!.All(IsComment);
+            if (readers[0].Accepted != skipReader.Accepted && !onlyComments)
+                throw new FuzzFinding("Comments Allow and Skip disagree", $"{readers[0]}\n  {skipReader}");
+        }
+        else
+        {
+            AllAgree(where, [.. readers, .. documents]);
+        }
+
+        if (readers[0].Accepted)
+            foreach (var reader in readers.Skip(1)) SameTokens($"{where}: {reader.Path}", readers[0].Tokens!, reader.Tokens!);
+        if (documents[0].Accepted)
+            foreach (var document in documents.Skip(1)) SameElementOrRawText($"{where}: {document.Path}", documents[0].Root!.Value, document.Root!.Value);
+    }
+
+    // DeepEquals reads the strings it compares, so like GetString it throws InvalidOperationException for one with
+    // invalid UTF-8 or an escaped lone surrogate. Documents with such strings are compared by their raw bytes
+    // (GetRawText would have to turn invalid UTF-8 into a string too).
+    private static void SameElementOrRawText(string where, JsonElement expected, JsonElement actual)
+    {
+        bool same;
+        try
+        {
+            same = JsonElement.DeepEquals(expected, actual);
+        }
+        catch (InvalidOperationException)
+        {
+            same = JsonMarshal.GetRawUtf8Value(expected).SequenceEqual(JsonMarshal.GetRawUtf8Value(actual));
+        }
+        if (!same) throw new FuzzFinding(where, "differs from JsonDocument.Parse(bytes)");
+    }
+
+    // Everyone accepted, or everyone rejected with a JsonException.
+    private static void AllAgree(string where, List<Verdict> verdicts)
+    {
+        foreach (var verdict in verdicts.Where(v => !v.Accepted && v.Error is not JsonException))
+            throw new FuzzFinding(where, $"rejected with {verdict.Error!.GetType().Name} instead of a JsonException: {verdict}", verdict.Error);
+
+        if (verdicts.Select(v => v.Accepted).Distinct().Count() > 1)
+            throw new FuzzFinding(where, "disagree:\n  " + string.Join("\n  ", verdicts));
+    }
+
+    private static Verdict ReaderVerdict(string path, Func<List<Token>> read)
+    {
+        try
+        {
+            return new Verdict(path, read(), null, null);
+        }
+        catch (Exception e) when (e is not FuzzFinding)
+        {
+            return new Verdict(path, null, null, e);
+        }
+    }
+
+    private static Verdict DocumentVerdict(string path, Func<JsonDocument> parse)
+    {
+        try
+        {
+            using var document = parse();
+            return new Verdict(path, null, document.RootElement.Clone(), null);
+        }
+        catch (Exception e) when (e is not FuzzFinding)
+        {
+            return new Verdict(path, null, null, e);
+        }
+    }
+
+    private static Verdict DocumentVerdict(string path, Func<JsonElement> parse)
+    {
+        try
+        {
+            return new Verdict(path, null, parse(), null);
+        }
+        catch (Exception e) when (e is not FuzzFinding)
+        {
+            return new Verdict(path, null, null, e);
+        }
+    }
+
+    private static async Task<Verdict> DocumentVerdictAsync(string path, Func<Task<JsonDocument>> parse)
+    {
+        try
+        {
+            using var document = await parse();
+            return new Verdict(path, null, document.RootElement.Clone(), null);
+        }
+        catch (Exception e) when (e is not FuzzFinding)
+        {
+            return new Verdict(path, null, null, e);
+        }
+    }
+
+    private static async Task<Verdict> DocumentVerdictAsync(string path, Func<Task<JsonElement>> parse)
+    {
+        try
+        {
+            return new Verdict(path, null, await parse(), null);
+        }
+        catch (Exception e) when (e is not FuzzFinding)
+        {
+            return new Verdict(path, null, null, e);
+        }
+    }
+
+    // The DOM of a document whose strings may hold invalid UTF-8: every string and property name either reads
+    // fine or throws InvalidOperationException.
+    private static void WalkInvalidUtf8(JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    ReadOrInvalidOperation(() => property.Name);
+                    ReadOrInvalidOperation(() => property.NameEquals("a"));
+                    WalkInvalidUtf8(property.Value);
+                }
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray()) WalkInvalidUtf8(item);
+                break;
+            case JsonValueKind.String:
+                ReadOrInvalidOperation(() => element.GetString());
+                ReadOrInvalidOperation(() => element.ValueEquals("a"));
+                ReadOrInvalidOperation(() => element.TryGetDateTime(out _));
+                ReadOrInvalidOperation(() => element.TryGetGuid(out _));
+                break;
+        }
+    }
+
+    private static void ReadOrInvalidOperation(Func<object?> read)
+    {
+        try
+        {
+            read();
+        }
+        catch (InvalidOperationException)
+        {
         }
     }
 
@@ -273,12 +568,27 @@ internal static class ParserExercises
 
     private static Token TokenOf(ref Utf8JsonReader reader) => reader.TokenType switch
     {
-        JsonTokenType.String or JsonTokenType.PropertyName => new(reader.TokenType, reader.GetString()),
-        JsonTokenType.Comment => new(reader.TokenType, reader.GetComment()),
+        JsonTokenType.String or JsonTokenType.PropertyName => new(reader.TokenType, StringOrRaw(ref reader)),
+        JsonTokenType.Comment => new(reader.TokenType, StringOrRaw(ref reader)),
         JsonTokenType.Number => new(reader.TokenType, Encoding.UTF8.GetString(
             reader.HasValueSequence ? reader.ValueSequence.ToArray() : reader.ValueSpan)),
         _ => new(reader.TokenType, null),
     };
+
+    // The unescaped string or comment, or for one that GetString or GetComment refuses (invalid UTF-8, or an
+    // escaped lone surrogate, which only mutated documents have) its raw bytes, so that readers can still be compared.
+    private static string StringOrRaw(ref Utf8JsonReader reader)
+    {
+        try
+        {
+            return reader.TokenType == JsonTokenType.Comment ? reader.GetComment() : reader.GetString()!;
+        }
+        catch (InvalidOperationException)
+        {
+            var raw = reader.HasValueSequence ? reader.ValueSequence.ToArray() : reader.ValueSpan.ToArray();
+            return "unreadable: " + Convert.ToHexString(raw);
+        }
+    }
 
     // Every getter for the current token, checked against each other, plus the getters for other token types,
     // which must throw InvalidOperationException.

@@ -1,119 +1,78 @@
-using System.Text;
-using Fuzzers.Util;
-
 namespace Fuzzers.Fuzz;
 
+// Mutates text one UTF-16 code unit at a time. That deliberately includes breaking characters apart: a mutation can
+// delete or replace one half of a surrogate pair, insert a lone surrogate, or flip bits of a code unit into the
+// surrogate range. The result is then not valid Unicode, which is one of the things a parser has to cope with.
 public class Fuzzer
 {
     private FuzzerConfig Config { get; init; }
     private Random Random { get; init; }
     private ISet<char> IgnoredCharacters { get; init; }
-    private ISet<int> Visisted { get; init; }
 
     public Fuzzer(FuzzerConfig config, ISet<char>? ignoredCharacters = null, int? seed = null)
     {
         IgnoredCharacters = ignoredCharacters ?? new HashSet<char>();
-        Visisted = new HashSet<int>();
         Config = config;
         Random = seed is null ? Random.Shared : new Random(seed.Value);
     }
 
     public string Fuzz(string input)
     {
-        for (int i = 0; i < Config.Mutations; i++)
+        for (var i = 0; i < Config.Mutations; i++)
         {
-            if (Visisted.Count == input.Length)
-            {
-                return input;
-            }
+            // Recomputed for every mutation: each one can shift the positions after it, and can add or remove
+            // ignored characters. When nothing is left to mutate, stop early.
+            var positions = MutablePositions(input);
+            if (positions.Count == 0) return input;
 
-            var index = Random.Next(0, input.Length);
-
-            if (IgnoredCharacters.Contains(input[index]))
-            {
-                Visisted.Add(index);
-
-                i--;
-                continue;
-            }
-
-            input = Mutate(input, index);
+            input = Mutate(input, positions[Random.Next(positions.Count)]);
         }
 
         return input;
     }
 
-    private string Mutate(string input, int start)
+    private List<int> MutablePositions(string input)
     {
-        var mutators = Config.Operations ?? Enum.GetValues<Fuzzes>();
-        var mutationIndex = Random.Next(0, mutators.Length);
-        var mutation = mutators[mutationIndex];
-        var generatedMutation = GenerateReplacement();
-
-        return mutation switch
+        var positions = new List<int>(input.Length);
+        for (var i = 0; i < input.Length; i++)
         {
-            // Delete and Replace act on the single character at start, whatever the length of the replacement.
-            Fuzzes.Delete => Delete(input, start, start + 1),
-            Fuzzes.Insert => Insert(input, start, generatedMutation),
-            Fuzzes.Replace => Replace(input, start, start + 1, generatedMutation),
-            // TODO: Implement FullFlip and BitFlip
-            // Fuzzes.Flip => Flip(input, start, true),
-            // Fuzzes.BitFlip => Flip(input, start),
-            _ => ""
+            if (!IgnoredCharacters.Contains(input[i])) positions.Add(i);
+        }
+        return positions;
+    }
+
+    private string Mutate(string input, int index)
+    {
+        var operations = Config.Operations ?? Enum.GetValues<Fuzzes>();
+        var operation = operations[Random.Next(operations.Length)];
+
+        return operation switch
+        {
+            // Delete, Replace and the flips act on the single code unit at index, whatever the length of a
+            // replacement. Insert puts the new text in front of it.
+            Fuzzes.Delete => Replace(input, index, ""),
+            Fuzzes.Insert => input.Insert(index, GenerateReplacement()),
+            Fuzzes.Replace => Replace(input, index, GenerateReplacement()),
+            // All 16 bits of the code unit, e.g. 'a' (0x0061) becomes 0xFF9E.
+            Fuzzes.Flip => Replace(input, index, ((char)~input[index]).ToString()),
+            // One of its 16 bits. The low 7 keep ASCII ASCII ('"' becomes '#', '{' becomes 's'); the high ones
+            // move it elsewhere in the BMP, sometimes into the surrogate range.
+            Fuzzes.BitFlip => Replace(input, index, ((char)(input[index] ^ (1 << Random.Next(16)))).ToString()),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unknown mutation"),
         };
     }
 
-    private string Flip(string input, int index, bool fullFlip = false)
-    {
-        var bytes = Encoding.UTF8.GetBytes(input[index].ToString());
-
-        // TODO: Implement bitFlip
-        if (!fullFlip)
-        {
-            var randByte = bytes[Random.Next(0, bytes.Length)];
-            var bitIndex = (byte)(1 << Random.Next(0, 8));
-            // return Encoding.UTF8.GetString(i);
-        }
-
-        for (int i = 0; i < bytes.Length; i++)
-        {
-            var value = bytes[i];
-            bytes[i] = (byte)(value ^ value);
-        }
-
-        return Encoding.UTF8.GetString(bytes);
-    }
-
-    private string Delete(string input, int start, int end)
-    {
-        return Replace(input, start, end, "");
-    }
-
+    // A single character, or with GenerateFatMutations half of the time a whole JSON fragment.
     private string GenerateReplacement()
     {
-        if (!Config.GenerateFatMutations)
+        if (Config.GenerateFatMutations && Random.Next(2) == 0)
         {
-            var index = Random.Next(0, Alphabet.PlainCharacters.Length);
-
-            return Alphabet.PlainCharacters[index];
+            return MutationAlphabet.Fragments[Random.Next(MutationAlphabet.Fragments.Length)];
         }
 
-        return "jfaæsldjfnq";  // TODO do something real
+        return MutationAlphabet.Characters[Random.Next(MutationAlphabet.Characters.Length)];
     }
 
-    private string Insert(string input, int index, string insert)
-    {
-        var beforeSpan = input.AsSpan()[..index];
-        var afterSpan = input.AsSpan()[index..];
-
-        return string.Concat(beforeSpan, insert, afterSpan);
-    }
-
-    private string Replace(string input, int start, int end, string replaceWith)
-    {
-        var beforeSpan = input.AsSpan()[..start];
-        var afterSpan = input.AsSpan()[end..];
-
-        return string.Concat(beforeSpan, replaceWith, afterSpan);
-    }
+    private static string Replace(string input, int index, string replaceWith) =>
+        string.Concat(input.AsSpan(0, index), replaceWith, input.AsSpan(index + 1));
 }

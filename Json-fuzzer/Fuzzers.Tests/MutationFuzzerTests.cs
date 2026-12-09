@@ -80,8 +80,8 @@ public class MutationFuzzerTests(ITestOutputHelper outputHelper)
         Assert.NotEqual(toKeep, toFuzz);
     }
 
-    // \u0001 is not in Alphabet.PlainCharacters, so a mutation can never write back the character it replaced.
-    private const string Unmutatable = "\u0001\u0001\u0001\u0001\u0001";
+    // \uE000 (private use) is not in MutationAlphabet, so a mutation can never write back the character it replaced.
+    private const string Unmutatable = "\uE000\uE000\uE000\uE000\uE000";
 
     // Counts user-perceived characters, so an emoji like 😀 (two UTF-16 code units) counts as one.
     private static int TextLength(string s) => new System.Globalization.StringInfo(s).LengthInTextElements;
@@ -110,7 +110,7 @@ public class MutationFuzzerTests(ITestOutputHelper outputHelper)
         var fuzzed = SingleOperationFuzzer(Fuzzes.Insert, seed).Fuzz(Unmutatable);
 
         Assert.Equal(Unmutatable.Length + 1, TextLength(fuzzed));
-        Assert.Equal(Unmutatable.Length, fuzzed.Count(c => c == '\u0001'));
+        Assert.Equal(Unmutatable.Length, fuzzed.Count(c => c == '\uE000'));
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public class MutationFuzzerTests(ITestOutputHelper outputHelper)
         var fuzzed = SingleOperationFuzzer(Fuzzes.Replace, seed).Fuzz(Unmutatable);
 
         Assert.Equal(Unmutatable.Length, TextLength(fuzzed));
-        Assert.Equal(Unmutatable.Length - 1, fuzzed.Count(c => c == '\u0001'));
+        Assert.Equal(Unmutatable.Length - 1, fuzzed.Count(c => c == '\uE000'));
     }
 
     // Enough seeds that some replacements are two code units long (the emoji in Alphabet.PlainCharacters),
@@ -135,7 +135,96 @@ public class MutationFuzzerTests(ITestOutputHelper outputHelper)
             var fuzzed = SingleOperationFuzzer(Fuzzes.Replace, seed).Fuzz(Unmutatable);
 
             Assert.Equal(Unmutatable.Length, TextLength(fuzzed));
-            Assert.Equal(Unmutatable.Length - 1, fuzzed.Count(c => c == '\u0001'));
+            Assert.Equal(Unmutatable.Length - 1, fuzzed.Count(c => c == '\uE000'));
         }
+    }
+
+    // The Fuzzer used to remember ignored positions across calls, so reusing one for several inputs could loop forever.
+    [Fact]
+    public void Fuzzer_Finishes_WhenReusedForManyInputs()
+    {
+        var fuzzer = new Fuzzer(FuzzerConfig.Default(), FuzzerConfig.DestructiveChars, seed: 1);
+        string[] inputs = ["{\"a\":1}", "{:\"}", "{\"key\":\"value\",\"other\":[1,2,3]}", "", "a", "{}"];
+
+        var run = Task.Run(() =>
+        {
+            for (var i = 0; i < 1000; i++) fuzzer.Fuzz(inputs[i % inputs.Length]);
+        });
+
+        Assert.True(run.Wait(TimeSpan.FromSeconds(10)), "Fuzz did not finish");
+    }
+
+    [Fact]
+    public void Fuzzer_LeavesEmptyInputEmpty()
+    {
+        Assert.Equal("", SingleOperationFuzzer(Fuzzes.Insert, 1).Fuzz(""));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Flip_InvertsAllBitsOfOneCodeUnit(int seed)
+    {
+        const string input = "abcde";
+        var fuzzed = SingleOperationFuzzer(Fuzzes.Flip, seed).Fuzz(input);
+
+        Assert.Equal(input.Length, fuzzed.Length);
+        var changed = Enumerable.Range(0, input.Length).Where(i => input[i] != fuzzed[i]).ToList();
+        Assert.Single(changed);
+        Assert.Equal((char)~input[changed[0]], fuzzed[changed[0]]);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void BitFlip_ChangesExactlyOneBitOfOneCodeUnit(int seed)
+    {
+        const string input = "abcde";
+        var fuzzed = SingleOperationFuzzer(Fuzzes.BitFlip, seed).Fuzz(input);
+
+        Assert.Equal(input.Length, fuzzed.Length);
+        var changed = Enumerable.Range(0, input.Length).Where(i => input[i] != fuzzed[i]).ToList();
+        Assert.Single(changed);
+        Assert.Equal(1, System.Numerics.BitOperations.PopCount((uint)(input[changed[0]] ^ fuzzed[changed[0]])));
+    }
+
+    // Breaking surrogate pairs is intended: deleting one half of an emoji leaves a lone surrogate.
+    [Fact]
+    public void Delete_CanLeaveALoneSurrogate()
+    {
+        var lone = false;
+        for (var seed = 0; seed < 100 && !lone; seed++)
+        {
+            var fuzzed = SingleOperationFuzzer(Fuzzes.Delete, seed).Fuzz("\U0001F600");
+            lone = fuzzed.Length == 1 && char.IsSurrogate(fuzzed[0]);
+        }
+
+        Assert.True(lone);
+    }
+
+    [Fact]
+    public void Mutate_Throws_ForAnUnknownOperation()
+    {
+        var fuzzer = new Fuzzer(FuzzerConfig.Default() with { Mutations = 1, Operations = [(Fuzzes)99] }, seed: 1);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => fuzzer.Fuzz("abc"));
+    }
+
+    [Fact]
+    public void FatMutations_InsertJsonFragments()
+    {
+        var config = FuzzerConfig.Default() with { Mutations = 1, Operations = [Fuzzes.Insert], GenerateFatMutations = true };
+        var fragments = 0;
+        for (var seed = 0; seed < 200; seed++)
+        {
+            var fuzzed = new Fuzzer(config, seed: seed).Fuzz(Unmutatable);
+            var inserted = fuzzed.Replace("\uE000", "");
+            if (MutationAlphabet.Fragments.Contains(inserted) && !MutationAlphabet.Characters.Contains(inserted)) fragments++;
+        }
+
+        // Half of the inserts should be fragments; allow for chance.
+        Assert.InRange(fragments, 50, 150);
     }
 }

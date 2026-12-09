@@ -40,10 +40,14 @@ internal static class CoverageRunner
         // dotnet tool restore finds dotnet-tools.json by searching up from here.
         var dir = Path.GetDirectoryName(project)!;
         var outDir = Path.GetFullPath(runner.OutDir);
-        var coverageDir = Path.Combine(outDir, "coverage");
-        var rawDir = Path.Combine(coverageDir, "raw");
-        var reportDir = Path.Combine(coverageDir, "report");
-        var filteredDir = Path.Combine(reportDir, "filtered");
+        var corpus = Path.GetFullPath(runner.Corpus);
+        var modes = FuzzLoop.Modes(runner.Mode);
+        var parser = FuzzLoop.ParserName(runner.Parser);
+        // By default each report is about the library under test only.
+        var include = string.IsNullOrWhiteSpace(runner.CoverageInclude) ? DefaultInclude(parser) : runner.CoverageInclude;
+        // The default class filters pick System.Text.Json's parser classes, so for another library they only apply
+        // when given explicitly.
+        var classFilters = parser == "System" || runner.ClassFilters != RunnerOptions.DefaultClassFilters ? runner.ClassFilters : "";
 
         Step("Restoring tools and packages (coverage mode)");
         Dotnet(dir, "tool", "restore");
@@ -83,10 +87,45 @@ internal static class CoverageRunner
         foreach (var dll in parserDlls.Where(d => !File.Exists(Path.Combine(build["TargetDir"], Path.ChangeExtension(d, ".pdb")))))
             Console.Error.WriteLine($"WARNING: no PDB found for {dll}, so it is not instrumented.");
 
+        var fuzzExit = 0;
+        var results = new List<(FuzzMode Mode, string Full, string Focused)>();
+        foreach (var mode in modes)
+        {
+            var (exit, full, focused) = RunMode(mode, runner, dir, build, exe, outDir, corpus, parser, include, classFilters, stjDll, stjPdb);
+            fuzzExit = Math.Max(fuzzExit, exit);
+            results.Add((mode, full, focused));
+        }
+
+        if (results.Count > 1)
+        {
+            Console.WriteLine();
+            Console.WriteLine($"---- {parser}: {runner.RunTime:0.##} s per mode ----");
+            Console.WriteLine($"{"Mode",-10} {"Everything instrumented",-42} {(classFilters == "" ? "" : "Focused classes")}");
+            foreach (var (mode, full, focused) in results)
+                Console.WriteLine($"{mode,-10} {full,-42} {focused}");
+        }
+
+        if (fuzzExit != 0)
+            Console.Error.WriteLine(
+                $"WARNING: the fuzz run exited with {fuzzExit} (1: findings, see {Path.Combine(outDir, "failures")}).");
+        return fuzzExit;
+#endif
+    }
+
+    // One fuzz run under Coverlet and its reports, in <OutDir>/coverage/<parser>-<mode>. Returns the run's exit code
+    // and the line and branch coverage of the full and the focused report.
+    private static (int Exit, string Full, string Focused) RunMode(
+        FuzzMode mode, RunnerOptions runner, string dir, Dictionary<string, string> build, string exe, string outDir,
+        string corpus, string parser, string include, string classFilters, string stjDll, string stjPdb)
+    {
+        var coverageDir = Path.Combine(outDir, "coverage", $"{parser}-{mode}".ToLowerInvariant());
+        var rawDir = Path.Combine(coverageDir, "raw");
+        var reportDir = Path.Combine(coverageDir, "report");
+        var filteredDir = Path.Combine(reportDir, "filtered");
         if (Directory.Exists(coverageDir)) Directory.Delete(coverageDir, recursive: true);
 
-        var fuzzArgs = runner.ForwardedArgs.Concat(["--OutDir", outDir]).ToList();
-        Step($"Fuzzing under Coverlet: {string.Join(' ', fuzzArgs)}");
+        var fuzzArgs = runner.ForwardedArgs.Concat(["--Mode", mode.ToString(), "--OutDir", outDir, "--Corpus", corpus]).ToList();
+        Step($"{mode} mode, fuzzing under Coverlet: {string.Join(' ', fuzzArgs)}");
         List<string> coverlet =
         [
             "coverlet", build["TargetPath"],
@@ -101,11 +140,11 @@ internal static class CoverageRunner
             // None of those sources exist locally; without this Coverlet skips the module.
             "--exclude-assemblies-without-sources", "None",
         ];
-        foreach (var filter in Split(runner.CoverageInclude)) coverlet.AddRange(["--include", filter]);
+        foreach (var filter in Split(include)) coverlet.AddRange(["--include", filter]);
         foreach (var filter in Split(runner.CoverageExclude)) coverlet.AddRange(["--exclude", filter]);
         foreach (var attribute in ExcludedAttributes) coverlet.AddRange(["--exclude-by-attribute", attribute]);
 
-        // A run with failing inputs (exit 1) still has coverage worth reporting; say so at the end instead.
+        // A run with findings (exit 1) still has coverage worth reporting; say so at the end instead.
         var fuzzExit = Dotnet(dir, coverlet, allowFailure: true);
 
         var reports = Directory.Exists(rawDir)
@@ -113,41 +152,44 @@ internal static class CoverageRunner
             : [];
         if (reports.Length == 0)
             throw new InvalidOperationException($"No coverage file produced (Coverlet exit code {fuzzExit}).");
-        CheckSomethingWasInstrumented(reports, runner.CoverageInclude, stjDll, stjPdb);
+        CheckSomethingWasInstrumented(reports, include, stjDll, stjPdb);
 
         Step("Building report");
         var reportsArg = $"-reports:{string.Join(';', reports)}";
-        var title = $"Coverage of {runner.CoverageInclude} from {runner.RunTime:0.##} s of fuzzing";
+        var title = $"{parser}, {mode} mode: coverage of {include} from {runner.RunTime:0.##} s of fuzzing";
         Dotnet(dir, "reportgenerator", reportsArg, $"-targetdir:{reportDir}", "-reporttypes:Html;TextSummary",
             $"-title:{title}", "-verbosity:Warning");
 
         // Most of System.Text.Json is the serializer, which the fuzzer never touches, so the assembly-wide number is
         // mostly noise. The focused report covers only the classes picked by ClassFilters (default: the parser).
-        var filtered = !string.IsNullOrWhiteSpace(runner.ClassFilters);
-        if (filtered)
+        var focused = "";
+        if (classFilters != "")
         {
             Dotnet(dir, "reportgenerator", reportsArg, $"-targetdir:{filteredDir}", "-reporttypes:Html;TextSummary",
-                $"-classfilters:{runner.ClassFilters}", $"-title:{title}, classes {runner.ClassFilters}",
+                $"-classfilters:{classFilters}", $"-title:{title}, classes {classFilters}",
                 "-verbosity:Warning");
 
             Console.WriteLine();
-            Console.WriteLine($"---- Classes matching {runner.ClassFilters} ----");
-            PrintSummary(Path.Combine(filteredDir, "Summary.txt"), classLines: 25);
+            Console.WriteLine($"---- {mode} mode, classes matching {classFilters} ----");
+            focused = PrintSummary(Path.Combine(filteredDir, "Summary.txt"), classLines: 25);
         }
 
         Console.WriteLine();
-        Console.WriteLine($"---- Everything instrumented ({runner.CoverageInclude}) ----");
-        PrintSummary(Path.Combine(reportDir, "Summary.txt"), classLines: 0);
+        Console.WriteLine($"---- {mode} mode, everything instrumented ({include}) ----");
+        var full = PrintSummary(Path.Combine(reportDir, "Summary.txt"), classLines: 0);
 
         Console.WriteLine();
         Console.WriteLine($"Full report:    {Path.Combine(reportDir, "index.html")}");
-        if (filtered) Console.WriteLine($"Focused report: {Path.Combine(filteredDir, "index.html")}");
-        if (fuzzExit != 0)
-            Console.Error.WriteLine(
-                $"WARNING: the fuzz run exited with {fuzzExit} (1: inputs failed to parse, see {Path.Combine(outDir, "failures")}).");
-        return fuzzExit;
-#endif
+        if (focused != "") Console.WriteLine($"Focused report: {Path.Combine(filteredDir, "index.html")}");
+        return (fuzzExit, full, focused);
     }
+
+    private static string DefaultInclude(string parser) => parser switch
+    {
+        "NewtonSoft" => "[Newtonsoft.Json]*",
+        "SIMD" => "[SimdJson.Net]*",
+        _ => "[System.Text.Json]*",
+    };
 
     // The .csproj bakes its own path into the assembly, so the runner can rebuild itself from wherever it runs.
     private static string ProjectPath()
@@ -175,11 +217,13 @@ internal static class CoverageRunner
     }
 
     // The coverage percentages from a ReportGenerator Summary.txt, plus the first classLines per-class lines.
-    private static void PrintSummary(string summaryFile, int classLines)
+    // Returns the line and branch coverage, e.g. "lines 73.6%, branches 73.1%".
+    private static string PrintSummary(string summaryFile, int classLines)
     {
         var lines = File.ReadAllLines(summaryFile);
-        var start = Array.FindIndex(lines, l => l.Trim() == "Summary");
-        if (start < 0) return;
+        // "Summary", or "Summary - <title>" when the report has a title.
+        var start = Array.FindIndex(lines, l => l.TrimStart().StartsWith("Summary"));
+        if (start < 0) return "";
         var end = Array.FindIndex(lines, start, l => l.Trim().Length == 0);
         if (end < 0) end = lines.Length;
 
@@ -187,6 +231,10 @@ internal static class CoverageRunner
             Console.WriteLine(line);
         foreach (var line in lines.Skip(end + 1).Where(l => l.Trim().Length > 0).Take(classLines))
             Console.WriteLine(line);
+
+        string Value(string label) => lines[start..end].FirstOrDefault(l => l.TrimStart().StartsWith(label))?
+            .Split(':', 2)[1].Trim().Split(' ')[0] ?? "?";
+        return $"lines {Value("Line coverage:")}, branches {Value("Branch coverage:")}";
     }
 
     private static void Step(string message) => Console.WriteLine($"==> {message}");
