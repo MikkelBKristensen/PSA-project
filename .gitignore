@@ -11,3 +11,4 @@ obj/
 # Fuzzer output
 fuzz-out/
 coverage-out/
+/Claude outputs

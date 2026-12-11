@@ -1,6 +1,6 @@
 # Coverage matrices: System.Text.Json and Newtonsoft.Json
 
-`matrix-system.md` and `matrix-newtonsoft.md` (and their `.csv`) compare how much of each library's parser the fuzzer
+`matrix-system.md` and `matrix-newtonsoft.md` (and their `.csv` and `.tex`) compare how much of each library's parser the fuzzer
 reaches, under every combination of:
 
 | Dimension | Values |
@@ -16,6 +16,20 @@ That is 36 rows per library. They are generated from the reports in `reports/` w
 Each coverage cell gives the percentage and the counts behind it, e.g. `15.2% (432 of 2,824)` covered lines; the CSV
 has the counts in columns of their own. The counts matter: a rule can change a handful of lines, which does not show
 in a rounded percentage (trailing commas Allow versus Disallow is 432 versus 430 covered tokenizer lines).
+
+The `.tex` files are LaTeX tables for `\input{matrix-system.tex}`. They need `\usepackage{booktabs}`,
+`\usepackage{multirow}` and `\usepackage{adjustbox}`, and are labelled `tab:matrix-system` and
+`tab:matrix-newtonsoft`. They hold the same runs in a more compact form:
+
+- A comment/comma rule pair the library has no setting for is one *N/A* row, with the reason as a lettered note.
+  The Markdown and CSV have six empty rows for it.
+- Accepted is the share of documents.
+- Coverage is `percentage (covered)`, with the total in the column header ("of 2 824").
+- The Findings column is left out when every run had 0 (a note says so).
+- The shared Mutation only rows are marked with a dagger.
+
+Percentages are ReportGenerator's own in all three formats. ReportGenerator truncates rather than rounds, which is why
+432 of 2,824 (15.30%) shows as 15.2%.
 
 ## How every run is made
 
@@ -251,3 +265,78 @@ and adds:
 | 10 | Equal | Allow | Allow | N/A | Grammar, Both |
 
 Comments Allow with trailing commas Disallow is N/A for both libraries, so it has no run. That is 30 runs of 120 s. Rows 6–10 have no Mutation only run; see "Mutation only is shared between the weightings".
+
+### Commands
+
+The exact commands used, run in PowerShell from `Json-fuzzer/`, each line one command. Variants 4 and 9 have one
+command per library. Each run directory's `run-stats.json` records the arguments the coverage runner passed on to the
+fuzz run (`Arguments`). Those match the commands below. `--Coverage`, `--ReportDir` and `--ClassFilters` are used
+by the coverage runner itself and are not recorded there.
+
+Variant 1 (Balanced, comments Disallow, trailing commas Disallow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Disallow --TrailingCommas Disallow --Mode All --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+
+Variant 2 (Balanced, comments Disallow, trailing commas Allow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Disallow --TrailingCommas Allow --Mode All --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+
+Variant 3 (Balanced, comments Skip, trailing commas Disallow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Skip --TrailingCommas Disallow --Mode All --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+
+Variant 4 (Balanced, comments Skip, trailing commas Allow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Skip --TrailingCommas Allow --Mode All --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser NewtonSoft --Weights Balanced --Comments Skip --TrailingCommas Allow --Mode All --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+```
+
+Variant 5 (Balanced, comments Allow, trailing commas Allow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser NewtonSoft --Weights Balanced --Comments Allow --TrailingCommas Allow --Mode All --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+```
+
+Variant 6 (Equal, comments Disallow, trailing commas Disallow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Equal --Comments Disallow --TrailingCommas Disallow --Mode Grammar,Both --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+
+Variant 7 (Equal, comments Disallow, trailing commas Allow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Equal --Comments Disallow --TrailingCommas Allow --Mode Grammar,Both --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+
+Variant 8 (Equal, comments Skip, trailing commas Disallow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Equal --Comments Skip --TrailingCommas Disallow --Mode Grammar,Both --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+
+Variant 9 (Equal, comments Skip, trailing commas Allow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser System --Weights Equal --Comments Skip --TrailingCommas Allow --Mode Grammar,Both --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser NewtonSoft --Weights Equal --Comments Skip --TrailingCommas Allow --Mode Grammar,Both --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+```
+
+Variant 10 (Equal, comments Allow, trailing commas Allow):
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser NewtonSoft --Weights Equal --Comments Allow --TrailingCommas Allow --Mode Grammar,Both --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+```
+
+The matrices are then built from the reports, without running anything:
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Matrix ../results/reports
+```
