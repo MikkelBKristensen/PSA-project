@@ -1,0 +1,7 @@
+# Coverage reports: Git keeps the text summaries and run stats; the HTML pages and raw coverage data
+# (tens of MB per report) stay on the machine that made them.
+*
+!*/
+!.gitignore
+!Summary.txt
+!run-stats.json

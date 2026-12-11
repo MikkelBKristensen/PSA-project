@@ -16,7 +16,9 @@ public static class Program
             var runner = new RunnerOptions();
             var config = ArgHelper(args, runner);
 
-            // --Coverage reruns the same arguments in an instrumented copy and reports on it; otherwise just fuzz.
+            // --Matrix only reads reports. --Coverage reruns the same arguments in an instrumented copy and reports on
+            // it; otherwise just fuzz.
+            if (runner.Matrix != "") return Matrix.Write(runner.Matrix);
             return runner.Coverage
                 ? CoverageRunner.Run(runner)
                 : FuzzLoop.Run(config, runner, args).GetAwaiter().GetResult();
@@ -31,7 +33,9 @@ public static class Program
 
     private static GeneratorConfig ArgHelper(string[] args, RunnerOptions runner)
     {
-        var config = new GeneratorConfig();
+        // A --Weights preset is the starting point, so single weights on the command line still override it.
+        var weights = Array.FindIndex(args, a => a.Equals("--Weights", StringComparison.OrdinalIgnoreCase));
+        var config = WeightPresets.Create(weights >= 0 && weights + 1 < args.Length ? args[weights + 1] : "");
         var fields = typeof(GeneratorConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
         var runnerFields = typeof(RunnerOptions).GetFields(BindingFlags.Public | BindingFlags.Instance);
         string arg = string.Empty;

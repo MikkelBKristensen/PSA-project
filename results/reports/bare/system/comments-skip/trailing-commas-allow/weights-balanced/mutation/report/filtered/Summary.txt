@@ -1,0 +1,26 @@
+Summary - System, Mutation mode (bare, comments Skip, trailing commas Allow, weights Balanced): coverage of [System.Text.Json]* from 120 s of fuzzing, classes +System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState
+  Generated on: 11/12/2026 - 12.55.12
+  Coverage date: 11/12/2026 - 12.55.08
+  Parser: Cobertura
+  Assemblies: 1
+  Classes: 4
+  Files: 8
+  Line coverage: 21.7%
+  Covered lines: 613
+  Uncovered lines: 2211
+  Coverable lines: 2824
+  Total lines: 7901
+  Branch coverage: 18.6% (354 of 1898)
+  Covered branches: 354
+  Total branches: 1898
+  Method coverage: 25.4% (59 of 232)
+  Full method coverage: 11.2% (26 of 232)
+  Covered methods: 59
+  Fully covered methods: 26
+  Total methods: 232
+
+System.Text.Json                      21.7%
+  System.Text.Json.BitStack           43.4%
+  System.Text.Json.JsonReaderHelper    7.6%
+  System.Text.Json.JsonReaderState     100%
+  System.Text.Json.Utf8JsonReader     22.5%

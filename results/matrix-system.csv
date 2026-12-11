@@ -1,0 +1,37 @@
+Comment rule,Comma rule,Weighting,Fuzzing,Documents,Accepted,Findings,Line coverage,Covered lines,Coverable lines,Branch coverage,Covered branches,Total branches,Focused line coverage,Focused covered lines,Focused coverable lines,Focused branch coverage,Focused covered branches,Focused total branches,Note
+Allow,Allow,Equal,Grammar only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Allow,Equal,Mutation only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Allow,Equal,Both,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Allow,Balanced,Grammar only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Allow,Balanced,Mutation only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Allow,Balanced,Both,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Disallow,Equal,Grammar only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Disallow,Equal,Mutation only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Disallow,Equal,Both,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Disallow,Balanced,Grammar only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Disallow,Balanced,Mutation only,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Allow,Disallow,Balanced,Both,,,,,,,,,,,,,,,,N/A: System.Text.Json's JsonDocument has no Allow for comments (only Utf8JsonReader returns them as tokens)
+Disallow,Allow,Equal,Grammar only,9147128,6499732,0,3.5%,731,20839,2.5%,281,11076,15.2%,432,2824,11.3%,215,1898,
+Disallow,Allow,Equal,Mutation only,7863629,679695,0,4%,852,20839,3.1%,350,11076,17.4%,494,2824,13.8%,263,1898,same run as Balanced (mutation does not use the grammar)
+Disallow,Allow,Equal,Both,5276573,62637,0,4.1%,873,20839,3.2%,364,11076,18%,509,2824,14.4%,275,1898,
+Disallow,Allow,Balanced,Grammar only,1073338,725160,0,3.5%,731,20839,2.5%,281,11076,15.2%,432,2824,11.3%,215,1898,
+Disallow,Allow,Balanced,Mutation only,7863629,679695,0,4%,852,20839,3.1%,350,11076,17.4%,494,2824,13.8%,263,1898,
+Disallow,Allow,Balanced,Both,950828,92776,0,4.1%,869,20839,3.2%,362,11076,17.9%,508,2824,14.4%,274,1898,
+Disallow,Disallow,Equal,Grammar only,9026145,6231737,0,3.5%,735,20839,2.5%,285,11076,15.2%,430,2824,11.3%,215,1898,
+Disallow,Disallow,Equal,Mutation only,7791350,673064,0,4.1%,856,20839,3.1%,352,11076,17.4%,492,2824,13.8%,263,1898,same run as Balanced (mutation does not use the grammar)
+Disallow,Disallow,Equal,Both,5449851,63437,0,4.2%,877,20839,3.3%,366,11076,17.9%,507,2824,14.4%,275,1898,
+Disallow,Disallow,Balanced,Grammar only,1103641,677104,0,3.5%,735,20839,2.5%,285,11076,15.2%,430,2824,11.3%,215,1898,
+Disallow,Disallow,Balanced,Mutation only,7791350,673064,0,4.1%,856,20839,3.1%,352,11076,17.4%,492,2824,13.8%,263,1898,
+Disallow,Disallow,Balanced,Both,984535,87229,0,4.1%,873,20839,3.2%,364,11076,17.9%,506,2824,14.4%,274,1898,
+Skip,Allow,Equal,Grammar only,10933158,10933158,0,3.6%,757,20839,3%,340,11076,18%,511,2824,15%,286,1898,
+Skip,Allow,Equal,Mutation only,7699031,673997,0,4.7%,980,20839,4%,444,11076,21.7%,613,2824,18.6%,354,1898,same run as Balanced (mutation does not use the grammar)
+Skip,Allow,Equal,Both,5207804,115177,0,4.7%,997,20839,4.1%,455,11076,22.2%,627,2824,19.1%,364,1898,
+Skip,Allow,Balanced,Grammar only,1095139,1095139,0,3.6%,757,20839,3%,340,11076,18%,511,2824,15%,286,1898,
+Skip,Allow,Balanced,Mutation only,7699031,673997,0,4.7%,980,20839,4%,444,11076,21.7%,613,2824,18.6%,354,1898,
+Skip,Allow,Balanced,Both,1044804,147485,0,4.7%,993,20839,4%,453,11076,22.1%,626,2824,19.1%,363,1898,
+Skip,Disallow,Equal,Grammar only,11445190,10922094,0,3.9%,824,20839,3.1%,349,11076,18.8%,533,2824,15%,286,1898,
+Skip,Disallow,Equal,Mutation only,7942216,694817,0,4.7%,984,20839,4%,446,11076,21.6%,611,2824,18.6%,354,1898,same run as Balanced (mutation does not use the grammar)
+Skip,Disallow,Equal,Both,5189586,111263,0,4.8%,1001,20839,4.1%,457,11076,22.1%,625,2824,19.1%,364,1898,
+Skip,Disallow,Balanced,Grammar only,1033269,906045,0,3.9%,824,20839,3.1%,349,11076,18.8%,533,2824,15%,286,1898,
+Skip,Disallow,Balanced,Mutation only,7942216,694817,0,4.7%,984,20839,4%,446,11076,21.6%,611,2824,18.6%,354,1898,
+Skip,Disallow,Balanced,Both,956289,119542,0,4.7%,997,20839,4.1%,455,11076,22%,624,2824,19.1%,363,1898,

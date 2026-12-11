@@ -1,0 +1,28 @@
+Summary - NewtonSoft, Grammar mode (bare, comments Allow, trailing commas Allow, weights Balanced): coverage of [Newtonsoft.Json]* from 120 s of fuzzing, classes +Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils
+  Generated on: 11/12/2026 - 13.15.47
+  Coverage date: 11/12/2026 - 13.15.45
+  Parser: Cobertura
+  Assemblies: 1
+  Classes: 6
+  Files: 7
+  Line coverage: 25.7%
+  Covered lines: 539
+  Uncovered lines: 1556
+  Coverable lines: 2095
+  Total lines: 6897
+  Branch coverage: 21.1% (433 of 2052)
+  Covered branches: 433
+  Total branches: 2052
+  Method coverage: 37.8% (89 of 235)
+  Full method coverage: 23.8% (56 of 235)
+  Covered methods: 89
+  Fully covered methods: 56
+  Total methods: 235
+
+Newtonsoft.Json                                         25.7%
+  Newtonsoft.Json.JsonReader                            22.7%
+  Newtonsoft.Json.JsonTextReader                        25.2%
+  Newtonsoft.Json.Utilities.BufferUtils                 36.3%
+  Newtonsoft.Json.Utilities.StringBuffer                67.7%
+  Newtonsoft.Json.Utilities.StringReference              100%
+  Newtonsoft.Json.Utilities.StringReferenceExtensions   26.3%

@@ -43,6 +43,8 @@ internal static class CoverageRunner
         var corpus = Path.GetFullPath(runner.Corpus);
         var modes = FuzzLoop.Modes(runner.Mode);
         var parser = FuzzLoop.ParserName(runner.Parser);
+        // Refuse rules the library has no setting for before building anything.
+        FuzzLoop.CreateParser(runner);
         // By default each report is about the library under test only.
         var include = string.IsNullOrWhiteSpace(runner.CoverageInclude) ? DefaultInclude(parser) : runner.CoverageInclude;
         // The default class filters pick System.Text.Json's parser classes, so for another library they only apply
@@ -121,13 +123,21 @@ internal static class CoverageRunner
         FuzzMode mode, RunnerOptions runner, string dir, Dictionary<string, string> build, string exe, string outDir,
         string corpus, string parser, string include, string classFilters, string stjDll, string stjPdb)
     {
-        var coverageDir = Path.Combine(outDir, "coverage", $"{parser}-{mode}".ToLowerInvariant());
+        // With --ReportDir, a folder per variant: bare or not, library, comment and comma rules, weighting, mode.
+        var bare = parser != "System" || runner.Bare;
+        var comments = ParserRules.Comments(parser, runner.Comments);
+        var commas = ParserRules.Commas(parser, runner.TrailingCommas);
+        var weights = runner.Weights == "" ? "Default" : runner.Weights;
+        var coverageDir = runner.ReportDir == ""
+            ? Path.Combine(outDir, "coverage", $"{parser}-{mode}".ToLowerInvariant())
+            : Matrix.ReportPath(Path.GetFullPath(runner.ReportDir), bare ? "bare" : "exercises", parser, comments, commas, weights, mode);
         var rawDir = Path.Combine(coverageDir, "raw");
         var reportDir = Path.Combine(coverageDir, "report");
         var filteredDir = Path.Combine(reportDir, "filtered");
         if (Directory.Exists(coverageDir)) Directory.Delete(coverageDir, recursive: true);
 
-        var fuzzArgs = runner.ForwardedArgs.Concat(["--Mode", mode.ToString(), "--OutDir", outDir, "--Corpus", corpus]).ToList();
+        var fuzzArgs = runner.ForwardedArgs.Concat(["--Mode", mode.ToString(), "--OutDir", outDir, "--Corpus", corpus,
+            "--StatsFile", Path.Combine(coverageDir, "run-stats.json")]).ToList();
         Step($"{mode} mode, fuzzing under Coverlet: {string.Join(' ', fuzzArgs)}");
         List<string> coverlet =
         [
@@ -159,7 +169,8 @@ internal static class CoverageRunner
 
         Step("Building report");
         var reportsArg = $"-reports:{string.Join(';', reports)}";
-        var title = $"{parser}, {mode} mode: coverage of {include} from {runner.RunTime:0.##} s of fuzzing";
+        var variant = bare ? $"bare, comments {comments}, trailing commas {commas}, weights {weights}" : $"full exercises, weights {weights}";
+        var title = $"{parser}, {mode} mode ({variant}): coverage of {include} from {runner.RunTime:0.##} s of fuzzing";
         Dotnet(dir, "reportgenerator", reportsArg, $"-targetdir:{reportDir}", "-reporttypes:Html;TextSummary",
             $"-title:{title}", "-verbosity:Warning");
 
@@ -184,6 +195,7 @@ internal static class CoverageRunner
         Console.WriteLine();
         Console.WriteLine($"Full report:    {Path.Combine(reportDir, "index.html")}");
         if (focused != "") Console.WriteLine($"Focused report: {Path.Combine(filteredDir, "index.html")}");
+        Console.WriteLine($"Run stats:      {Path.Combine(coverageDir, "run-stats.json")}");
         return (fuzzExit, full, focused);
     }
 

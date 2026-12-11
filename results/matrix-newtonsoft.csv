@@ -1,0 +1,37 @@
+Comment rule,Comma rule,Weighting,Fuzzing,Documents,Accepted,Findings,Line coverage,Covered lines,Coverable lines,Branch coverage,Covered branches,Total branches,Focused line coverage,Focused covered lines,Focused coverable lines,Focused branch coverage,Focused covered branches,Focused total branches,Note
+Allow,Allow,Equal,Grammar only,11336876,11260648,0,5.3%,949,17665,5.2%,660,12530,24%,504,2095,19.9%,409,2052,
+Allow,Allow,Equal,Mutation only,9759371,1122375,0,7.8%,1390,17665,8.6%,1085,12530,31.5%,660,2095,27.7%,569,2052,same run as Balanced (mutation does not use the grammar)
+Allow,Allow,Equal,Both,7231103,238905,0,7.1%,1263,17665,7.6%,956,12530,31.5%,661,2095,27.7%,570,2052,
+Allow,Allow,Balanced,Grammar only,1050895,1043741,0,5.8%,1032,17665,5.7%,718,12530,25.7%,539,2095,21.1%,433,2052,
+Allow,Allow,Balanced,Mutation only,9759371,1122375,0,7.8%,1390,17665,8.6%,1085,12530,31.5%,660,2095,27.7%,569,2052,
+Allow,Allow,Balanced,Both,978818,202799,0,7.5%,1336,17665,7.9%,1001,12530,32.8%,689,2095,28.5%,586,2052,
+Allow,Disallow,Equal,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Allow,Disallow,Equal,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Allow,Disallow,Equal,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Allow,Disallow,Balanced,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Allow,Disallow,Balanced,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Allow,Disallow,Balanced,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Disallow,Allow,Equal,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Allow,Equal,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Allow,Equal,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Allow,Balanced,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Allow,Balanced,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Allow,Balanced,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Disallow,Equal,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Disallow,Equal,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Disallow,Equal,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Disallow,Balanced,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Disallow,Balanced,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Disallow,Disallow,Balanced,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow comments (CommentHandling is Ignore or Load)
+Skip,Allow,Equal,Grammar only,10650315,10578594,0,5.3%,942,17665,5.2%,659,12530,24.2%,507,2095,20%,412,2052,
+Skip,Allow,Equal,Mutation only,10428702,1198123,0,7.8%,1385,17665,8.6%,1087,12530,31.6%,664,2095,27.9%,574,2052,same run as Balanced (mutation does not use the grammar)
+Skip,Allow,Equal,Both,7116676,214948,0,7.1%,1257,17665,7.6%,958,12530,31.7%,665,2095,28%,576,2052,
+Skip,Allow,Balanced,Grammar only,1047473,1040337,0,5.8%,1025,17665,5.7%,717,12530,25.8%,542,2095,21.2%,436,2052,
+Skip,Allow,Balanced,Mutation only,10428702,1198123,0,7.8%,1385,17665,8.6%,1087,12530,31.6%,664,2095,27.9%,574,2052,
+Skip,Allow,Balanced,Both,997133,205041,0,7.5%,1330,17665,8%,1003,12530,33%,693,2095,28.8%,592,2052,
+Skip,Disallow,Equal,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Skip,Disallow,Equal,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Skip,Disallow,Equal,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Skip,Disallow,Balanced,Grammar only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Skip,Disallow,Balanced,Mutation only,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)
+Skip,Disallow,Balanced,Both,,,,,,,,,,,,,,,,N/A: Newtonsoft has no setting to disallow trailing commas (JsonTextReader always accepts them)

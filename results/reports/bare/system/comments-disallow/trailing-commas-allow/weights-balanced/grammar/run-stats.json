@@ -1,0 +1,16 @@
+{
+  "Parser": "System",
+  "Mode": "Grammar",
+  "Bare": true,
+  "Comments": "Disallow",
+  "TrailingCommas": "Allow",
+  "Weights": "Balanced",
+  "Seed": 1,
+  "RunTimeSeconds": 120,
+  "Documents": 1073338,
+  "Accepted": 725160,
+  "Rejected": 348178,
+  "Findings": 0,
+  "Characters": 120610585,
+  "Arguments": "--Bare --RunTime 120 --Seed 1 --Parser System --Weights Balanced --Comments Disallow --TrailingCommas Allow --Mode Grammar --OutDir C:\\Users\\madsd\\Documents\\GitHub\\PSA-project\\Json-fuzzer\\fuzz-out --Corpus C:\\Users\\madsd\\Documents\\GitHub\\PSA-project\\Json-fuzzer\\corpus --StatsFile C:\\Users\\madsd\\Documents\\GitHub\\PSA-project\\results\\reports\\bare\\system\\comments-disallow\\trailing-commas-allow\\weights-balanced\\grammar\\run-stats.json"
+}

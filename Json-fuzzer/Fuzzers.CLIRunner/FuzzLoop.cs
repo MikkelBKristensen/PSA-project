@@ -1,8 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
 using Fuzzers.CLIRunner.Parser;
 using Fuzzers.Config;
 using Fuzzers.Fuzz;
 using Fuzzers.Grammar;
+using Newtonsoft.Json.Linq;
 
 namespace Fuzzers.CLIRunner;
 
@@ -39,8 +43,42 @@ internal static class FuzzLoop
         _ => "System",
     };
 
-    // The modes --Mode stands for: one, or all three for "All".
-    public static FuzzMode[] Modes(string argument) =>
+    // The parser for --Parser, with the --Comments and --TrailingCommas rules. Refuses rules the library has no
+    // setting for, and rules for System without --Bare (the full exercises try every rule themselves).
+    public static IParser CreateParser(RunnerOptions runner)
+    {
+        var name = ParserName(runner.Parser);
+        if (name == "System" && !runner.Bare && (runner.Comments != "" || runner.TrailingCommas != ""))
+            throw new ArgumentException("--Comments and --TrailingCommas apply to bare parsing; add --Bare.");
+
+        var comments = ParserRules.Comments(name, runner.Comments);
+        var commas = ParserRules.Commas(name, runner.TrailingCommas);
+        ParserRules.Check(name, comments, commas);
+        return name switch
+        {
+            "System" => new SystemParser(new JsonDocumentOptions
+            {
+                CommentHandling = comments == "Skip" ? JsonCommentHandling.Skip : JsonCommentHandling.Disallow,
+                AllowTrailingCommas = commas == "Allow",
+            }),
+            "NewtonSoft" => new NewtonSoftParser(new JsonLoadSettings
+            {
+                CommentHandling = comments == "Allow" ? CommentHandling.Load : CommentHandling.Ignore,
+            }),
+            _ => new SimdParser(),
+        };
+    }
+
+    // The modes --Mode stands for: one, several separated by commas, or all three for "All".
+    public static FuzzMode[] Modes(string argument) => argument
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .SelectMany(OneMode)
+        .Distinct()
+        .ToArray() is { Length: > 0 } modes
+            ? modes
+            : throw new ArgumentException("Missing value for argument Mode.");
+
+    private static FuzzMode[] OneMode(string argument) =>
         argument.Equals("All", StringComparison.OrdinalIgnoreCase)
             ? Enum.GetValues<FuzzMode>()
             : Enum.TryParse<FuzzMode>(argument, ignoreCase: true, out var mode) && Enum.IsDefined(mode)
@@ -70,13 +108,27 @@ internal static class FuzzLoop
         var mutationConfig = FuzzerConfig.Default() with { Mutations = runner.Mutations, GenerateFatMutations = true };
 
         // One parser for the whole run, chosen with --Parser.
-        var parser = GetParser(runner.Parser);
+        var parser = CreateParser(runner);
+        var parserName = ParserName(runner.Parser);
+        var bare = parser is not SystemParser || runner.Bare;
+        var comments = ParserRules.Comments(parserName, runner.Comments);
+        var commas = ParserRules.Commas(parserName, runner.TrailingCommas);
+        // Generated documents are strict JSON unless the weights add comments, trailing commas or lone surrogates.
+        var strictGrammar = config is { WsCommentWeight: 0, RootEndsInLineCommentWeight: 0, LoneSurrogateWeight: 0,
+            MembersSingleTrailingCommaWeight: 0, ElementsSingleTrailingCommaWeight: 0 };
+        // Bare parsing has nothing to compare a rejection against, so rejecting a document is only a finding when
+        // the document is strict JSON. Otherwise the chosen rule (or a mutation) may well rule it out.
+        var rejectionsExpected = mode != FuzzMode.Grammar || !strictGrammar;
         Console.WriteLine(
             $"{mode} mode for {runTime.TotalSeconds:0.##} s (--Seed {runSeed}), parsing with {parser.GetType().Name}" +
+            (bare ? $" (bare, comments {comments}, trailing commas {commas})" : "") +
             (mode == FuzzMode.Grammar ? "" : $", {runner.Mutations} mutations per document") +
             (mode == FuzzMode.Mutation ? $", {corpus.Count} seed documents from {Path.GetFullPath(runner.Corpus)}" : ""));
 
         long documents = 0, characters = 0, valid = 0, failures = 0;
+        // With --SaveRejections: rejections per reason, and how many documents have been saved.
+        var rejectionReasons = new Dictionary<string, long>();
+        var savedRejections = 0;
         var clock = Stopwatch.StartNew();
         var nextProgress = ProgressInterval;
 
@@ -107,7 +159,15 @@ internal static class FuzzLoop
 
             try
             {
-                if (await Parse(parser, mode, text, documentSeed, runner.Bare)) valid++;
+                var (accepted, rejection) = await Parse(parser, mode, text, documentSeed, runner.Bare, rejectionsExpected);
+                if (accepted) valid++;
+                else if (rejection != null && runner.SaveRejections > 0)
+                {
+                    var reason = RejectionReason(rejection);
+                    rejectionReasons[reason] = rejectionReasons.GetValueOrDefault(reason) + 1;
+                    if (savedRejections++ < runner.SaveRejections)
+                        SaveDocument(Path.Combine(runner.OutDir, "rejections"), mode, documentSeed, text, origin, rejection, args);
+                }
             }
             // A FuzzFinding names the exercise that found it; anything else escaped the exercises' own checks.
             catch (Exception e)
@@ -127,8 +187,27 @@ internal static class FuzzLoop
         Console.WriteLine(
             $"Done: {documents:N0} documents ({characters / 1024.0 / 1024.0:N1} M characters) in {seconds:N1} s, " +
             $"{documents / seconds:N0} documents/s" +
-            (mode == FuzzMode.Grammar ? "" : $", {valid:N0} of them still valid JSON") +
+            (rejectionsExpected ? $", {valid:N0} of them accepted" : "") +
             $". {failures:N0} findings.");
+
+        if (rejectionReasons.Count > 0)
+        {
+            Console.WriteLine($"Rejections by reason (first {Math.Min(savedRejections, runner.SaveRejections)} saved in {Path.GetFullPath(Path.Combine(runner.OutDir, "rejections"))}):");
+            foreach (var (reason, count) in rejectionReasons.OrderByDescending(r => r.Value).Take(15))
+                Console.WriteLine($"  {count,10:N0}  {reason}");
+            if (rejectionReasons.Count > 15) Console.WriteLine($"  ({rejectionReasons.Count - 15} more reasons)");
+        }
+
+        if (runner.StatsFile != "")
+        {
+            WriteStats(runner.StatsFile, [
+                ("Parser", parserName), ("Mode", mode.ToString()), ("Bare", bare), ("Comments", comments),
+                ("TrailingCommas", commas), ("Weights", runner.Weights == "" ? "Default" : runner.Weights),
+                ("Seed", runSeed), ("RunTimeSeconds", Math.Round(seconds, 1)), ("Documents", documents),
+                ("Accepted", valid), ("Rejected", documents - valid - failures), ("Findings", failures),
+                ("Characters", characters), ("Arguments", string.Join(' ', args)),
+            ]);
+        }
 
         if (failures == 0) return 0;
 
@@ -136,8 +215,9 @@ internal static class FuzzLoop
         return 1;
     }
 
-    // Returns whether the parser accepted the document.
-    private static async Task<bool> Parse(IParser parser, FuzzMode mode, string text, int documentSeed, bool bare)
+    // Returns whether the parser accepted the document, and for a bare parser that rejected it, why.
+    private static async Task<(bool Accepted, Exception? Rejection)> Parse(IParser parser, FuzzMode mode, string text,
+        int documentSeed, bool bare, bool rejectionsExpected)
     {
         // System.Text.Json is the parser under test, so it gets the full set of exercises, unless --Bare.
         if (parser is SystemParser && !bare)
@@ -145,28 +225,62 @@ internal static class FuzzLoop
             if (mode == FuzzMode.Grammar)
             {
                 await ParserExercises.Run(text, documentSeed);
-                return true;
+                return (true, null);
             }
-            return await ParserExercises.RunMutated(text, documentSeed);
+            return (await ParserExercises.RunMutated(text, documentSeed), null);
         }
 
-        // The other parsers just parse. Generated JSON is valid, so any exception is a finding. Mutated input may be
-        // rejected with whatever exception the library uses for that; only exceptions that point at a bug in the
-        // parser itself count.
+        // The other parsers (and System with --Bare) just parse. Strict generated JSON is valid, so any exception is a
+        // finding. Mutated input, or generated input with comments or trailing commas, may be rejected with whatever
+        // exception the library uses for that; then only exceptions that point at a bug in the parser itself count.
         try
         {
             // JsonDocument rents pooled buffers until it is disposed.
             (parser.Parse(text) as IDisposable)?.Dispose();
-            return true;
+            return (true, null);
         }
-        catch (Exception e) when (mode != FuzzMode.Grammar && !IsCrash(e))
+        catch (Exception e) when (rejectionsExpected && !IsCrash(e))
         {
-            return false;
+            return (false, e);
         }
     }
 
     private static bool IsCrash(Exception e) => e is NullReferenceException or IndexOutOfRangeException
         or ArgumentOutOfRangeException or InvalidCastException or AccessViolationException or DivideByZeroException;
+
+    // A small JSON object, written by hand: in a coverage run System.Text.Json is the library being measured, and
+    // serializing with it would add serializer code to its report.
+    private static void WriteStats(string path, (string Name, object Value)[] fields)
+    {
+        static string Quote(string s)
+        {
+            var quoted = new StringBuilder("\"");
+            foreach (var c in s)
+                quoted.Append(c switch
+                {
+                    '"' => "\\\"",
+                    '\\' => "\\\\",
+                    < ' ' => $"\\u{(int)c:X4}",
+                    _ => c.ToString(),
+                });
+            return quoted.Append('"').ToString();
+        }
+
+        var json = new StringBuilder("{\n");
+        for (var i = 0; i < fields.Length; i++)
+        {
+            var value = fields[i].Value switch
+            {
+                string text => Quote(text),
+                bool flag => flag ? "true" : "false",
+                IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
+                var other => Quote(other.ToString() ?? ""),
+            };
+            json.Append($"  {Quote(fields[i].Name)}: {value}{(i < fields.Length - 1 ? "," : "")}\n");
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        File.WriteAllText(path, json.Append("}\n").ToString());
+    }
 
     // The seed documents, as (file name, text).
     private static List<(string File, string Text)> LoadCorpus(string folder)
@@ -182,7 +296,21 @@ internal static class FuzzLoop
         return corpus;
     }
 
-    private static void SaveFailure(string dir, FuzzMode mode, int documentSeed, string text, string origin, Exception e, string[] args)
+    private static void SaveFailure(string dir, FuzzMode mode, int documentSeed, string text, string origin, Exception e, string[] args) =>
+        SaveDocument(dir, mode, documentSeed, text, origin, e, args);
+
+    // The exception type and message without the parts that change per document (positions, paths, quoted text,
+    // numbers), so that rejections for the same reason count together.
+    private static string RejectionReason(Exception e)
+    {
+        var message = e.Message;
+        var path = message.IndexOf(" Path '", StringComparison.Ordinal);
+        if (path >= 0) message = message[..path];
+        message = System.Text.RegularExpressions.Regex.Replace(message, @"'[^']*'|LineNumber.*|\d+", m => m.Value.StartsWith('\'') ? "'…'" : m.Value.StartsWith("LineNumber") ? "" : "N");
+        return $"{e.GetType().Name}: {message.Trim()}";
+    }
+
+    private static void SaveDocument(string dir, FuzzMode mode, int documentSeed, string text, string origin, Exception e, string[] args)
     {
         Directory.CreateDirectory(dir);
         // The timestamp keeps runs with different configs from overwriting each other's files for the same seed.

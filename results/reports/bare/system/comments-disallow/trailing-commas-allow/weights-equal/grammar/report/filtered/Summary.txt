@@ -1,0 +1,26 @@
+Summary - System, Grammar mode (bare, comments Disallow, trailing commas Allow, weights Equal): coverage of [System.Text.Json]* from 120 s of fuzzing, classes +System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState
+  Generated on: 11/12/2026 - 13.35.19
+  Coverage date: 11/12/2026 - 13.35.16
+  Parser: Cobertura
+  Assemblies: 1
+  Classes: 4
+  Files: 8
+  Line coverage: 15.2%
+  Covered lines: 432
+  Uncovered lines: 2392
+  Coverable lines: 2824
+  Total lines: 7901
+  Branch coverage: 11.3% (215 of 1898)
+  Covered branches: 215
+  Total branches: 1898
+  Method coverage: 20.6% (48 of 232)
+  Full method coverage: 7.7% (18 of 232)
+  Covered methods: 48
+  Fully covered methods: 18
+  Total methods: 232
+
+System.Text.Json                      15.2%
+  System.Text.Json.BitStack           43.4%
+  System.Text.Json.JsonReaderHelper    7.3%
+  System.Text.Json.JsonReaderState    95.6%
+  System.Text.Json.Utf8JsonReader     15.1%
