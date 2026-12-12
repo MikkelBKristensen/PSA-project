@@ -1,0 +1,16 @@
+{
+  "Parser": "NewtonSoft",
+  "Mode": "Corpus",
+  "Bare": true,
+  "Comments": "Skip",
+  "TrailingCommas": "Allow",
+  "Weights": "Balanced",
+  "Seed": 384328097,
+  "RunTimeSeconds": 0.1,
+  "Documents": 13,
+  "Accepted": 13,
+  "Rejected": 0,
+  "Findings": 0,
+  "Characters": 1326,
+  "Arguments": "--Bare --Parser NewtonSoft --Weights Balanced --Comments Skip --TrailingCommas Allow --Mode Corpus --OutDir C:\\Users\\madsd\\Documents\\GitHub\\PSA-project\\Json-fuzzer\\fuzz-out --Corpus C:\\Users\\madsd\\Documents\\GitHub\\PSA-project\\Json-fuzzer\\corpus --StatsFile C:\\Users\\madsd\\Documents\\GitHub\\PSA-project\\results\\reports\\bare\\newtonsoft\\comments-skip\\trailing-commas-allow\\weights-balanced\\corpus\\run-stats.json"
+}

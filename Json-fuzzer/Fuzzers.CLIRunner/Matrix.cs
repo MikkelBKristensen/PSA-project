@@ -6,15 +6,19 @@ namespace Fuzzers.CLIRunner;
 
 // --Matrix <ReportDir>: one table per library from the bare reports under <ReportDir>/bare, written next to
 // <ReportDir> as matrix-<library>.csv, .md and .tex. Every combination of comment rule, comma rule,
-// weighting and fuzzing mode is a row (36 per library):
+// weighting and fuzzing mode (the corpus baseline included) is a row (48 per library):
 //   - a combination the library has no setting for is N/A;
-//   - Mutation only ignores the weighting, so a weighting without its own mutation run shares the other one's;
+//   - Mutation only and the corpus baseline ignore the weighting, so a weighting without its own run of them shares
+//     the other one's;
 //   - a combination that has not been run yet says so.
+// When --Cumulative has merged the runs, the files also get the cumulative coverage: a second table in the .md and
+// .tex, and matrix-<library>-cumulative.csv.
 // See results/MATRIX.md.
 internal static class Matrix
 {
     private static readonly (FuzzMode Mode, string Name)[] Fuzzing =
-        [(FuzzMode.Grammar, "Grammar only"), (FuzzMode.Mutation, "Mutation only"), (FuzzMode.Both, "Both")];
+        [(FuzzMode.Corpus, "Corpus only"), (FuzzMode.Grammar, "Grammar only"), (FuzzMode.Mutation, "Mutation only"),
+         (FuzzMode.Both, "Both")];
 
     // The CSV has every count in a column of its own; the Markdown puts each count next to its percentage.
     private static readonly string[] CsvColumns =
@@ -46,6 +50,10 @@ internal static class Matrix
     private sealed record Row(string[] Dimensions, string Documents, string Accepted, string Findings,
         Coverage Full, Coverage Focused, string Note);
 
+    // One merged group of runs from --Cumulative: its name, how many runs it merges, and the same counts and coverage.
+    private sealed record CumulativeRow(string Name, string Runs, string Documents, string Accepted, string Findings,
+        Coverage Full, Coverage Focused);
+
     public static int Write(string reportDir)
     {
         var root = Path.GetFullPath(reportDir);
@@ -61,13 +69,16 @@ internal static class Matrix
             foreach (var (mode, fuzzing) in Fuzzing)
                 rows.Add(Cell(root, parser, [comments, commas, weights, fuzzing], mode));
 
+            var cumulative = CumulativeRows(root, parser);
             var name = $"matrix-{parser.ToLowerInvariant()}";
             File.WriteAllText(Path.Combine(outDir, name + ".csv"), Csv(rows));
-            File.WriteAllText(Path.Combine(outDir, name + ".md"), Markdown(parser, rows));
-            File.WriteAllText(Path.Combine(outDir, name + ".tex"), Latex(parser, rows));
+            File.WriteAllText(Path.Combine(outDir, name + ".md"), Markdown(parser, rows) + CumulativeMarkdown(cumulative));
+            File.WriteAllText(Path.Combine(outDir, name + ".tex"), Latex(parser, rows) + CumulativeLatex(parser, cumulative));
+            if (cumulative.Count > 0) File.WriteAllText(Path.Combine(outDir, name + "-cumulative.csv"), CumulativeCsv(cumulative));
             var done = rows.Count(r => r.Documents != "" || r.Full.Line != "");
             Console.WriteLine($"{Path.Combine(outDir, name)}.csv/.md/.tex: {done} of {rows.Count} cells filled, " +
-                              $"{rows.Count(r => r.Note.StartsWith("N/A"))} N/A, {rows.Count(r => r.Note == "not run yet")} not run yet");
+                              $"{rows.Count(r => r.Note.StartsWith("N/A"))} N/A, {rows.Count(r => r.Note == "not run yet")} not run yet" +
+                              (cumulative.Count > 0 ? $"; {cumulative.Count} cumulative groups" : "; no cumulative reports (see --Cumulative)"));
         }
         return 0;
     }
@@ -81,25 +92,143 @@ internal static class Matrix
 
         var note = "";
         var dir = ReportPath(root, "bare", parser, comments, commas, weights, mode);
-        if (!Directory.Exists(dir) && mode == FuzzMode.Mutation)
+        if (!Directory.Exists(dir) && mode is FuzzMode.Mutation or FuzzMode.Corpus)
         {
             var other = WeightPresets.Names.Single(n => n != weights);
             dir = ReportPath(root, "bare", parser, comments, commas, other, mode);
-            note = $"same run as {other} (mutation does not use the grammar)";
+            note = $"same run as {other} ({(mode == FuzzMode.Mutation ? "mutation" : "the corpus baseline")} does not use the grammar)";
         }
         if (!Directory.Exists(dir)) return new Row(dimensions, "", "", "", Coverage.None, Coverage.None, "not run yet");
 
-        var stats = Path.Combine(dir, "run-stats.json");
-        string documents = "", accepted = "", findings = "";
-        if (File.Exists(stats))
-        {
-            using var json = JsonDocument.Parse(File.ReadAllBytes(stats));
-            documents = json.RootElement.GetProperty("Documents").GetInt64().ToString(CultureInfo.InvariantCulture);
-            accepted = json.RootElement.GetProperty("Accepted").GetInt64().ToString(CultureInfo.InvariantCulture);
-            findings = json.RootElement.GetProperty("Findings").GetInt64().ToString(CultureInfo.InvariantCulture);
-        }
+        var (documents, accepted, findings, _) = ReadStats(dir);
         return new Row(dimensions, documents, accepted, findings, ReadSummary(Path.Combine(dir, "report", "Summary.txt")),
             ReadSummary(Path.Combine(dir, "report", "filtered", "Summary.txt")), note);
+    }
+
+    // Documents, Accepted, Findings and (for a cumulative group) Runs from a run-stats.json; empty when missing.
+    private static (string Documents, string Accepted, string Findings, string Runs) ReadStats(string dir)
+    {
+        var stats = Path.Combine(dir, "run-stats.json");
+        if (!File.Exists(stats)) return ("", "", "", "");
+        using var json = JsonDocument.Parse(File.ReadAllBytes(stats));
+        string Value(string name) => json.RootElement.TryGetProperty(name, out var v)
+            ? v.GetInt64().ToString(CultureInfo.InvariantCulture)
+            : "";
+        return (Value("Documents"), Value("Accepted"), Value("Findings"), Value("Runs"));
+    }
+
+    // The groups --Cumulative merged for this library, in the order of Cumulative.Groups; empty when it has not run.
+    private static List<CumulativeRow> CumulativeRows(string root, string parser)
+    {
+        var rows = new List<CumulativeRow>();
+        foreach (var (folder, name, _) in Cumulative.Groups)
+        {
+            var dir = Path.Combine(root, "bare", parser.ToLowerInvariant(), "cumulative", folder);
+            if (!Directory.Exists(dir)) continue;
+            var (documents, accepted, findings, runs) = ReadStats(dir);
+            rows.Add(new CumulativeRow(name, runs, documents, accepted, findings,
+                ReadSummary(Path.Combine(dir, "report", "Summary.txt")),
+                ReadSummary(Path.Combine(dir, "report", "filtered", "Summary.txt"))));
+        }
+        return rows;
+    }
+
+    private static readonly string[] CumulativeColumns =
+    [
+        "Runs merged", "Runs", "Documents", "Accepted", "Findings",
+        "Line coverage", "Covered lines", "Coverable lines", "Branch coverage", "Covered branches", "Total branches",
+        "Focused line coverage", "Focused covered lines", "Focused coverable lines",
+        "Focused branch coverage", "Focused covered branches", "Focused total branches",
+    ];
+
+    private static string CumulativeCsv(List<CumulativeRow> rows)
+    {
+        static string Field(string s) => s.Contains(',') || s.Contains('"') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
+        var csv = new StringBuilder();
+        csv.AppendLine(string.Join(',', CumulativeColumns.Select(Field)));
+        foreach (var row in rows)
+            csv.AppendLine(string.Join(',', ((string[])[row.Name, row.Runs, row.Documents, row.Accepted, row.Findings,
+                .. row.Full.Fields, .. row.Focused.Fields]).Select(Field)));
+        return csv.ToString();
+    }
+
+    private static string CumulativeMarkdown(List<CumulativeRow> rows)
+    {
+        if (rows.Count == 0) return "";
+        string[] columns = ["Runs merged", "Runs", "Documents", "Accepted", "Findings", "Line coverage", "Branch coverage",
+            "Focused line coverage", "Focused branch coverage"];
+        var md = new StringBuilder();
+        md.AppendLine();
+        md.AppendLine("## Cumulative coverage");
+        md.AppendLine();
+        md.AppendLine("The runs above merged with `--Cumulative`, across every comment rule, comma rule and weighting: a line " +
+                      "counts as covered when any of the runs covered it. Documents, Accepted and Findings are added up.");
+        md.AppendLine();
+        md.AppendLine("| " + string.Join(" | ", columns) + " |");
+        md.AppendLine("|" + string.Concat(columns.Select(_ => "---|")));
+        foreach (var row in rows)
+            md.AppendLine("| " + string.Join(" | ", [row.Name, row.Runs, Number(row.Documents), Number(row.Accepted),
+                row.Findings, row.Full.LineText, row.Full.BranchText, row.Focused.LineText, row.Focused.BranchText]) + " |");
+        return md.ToString();
+    }
+
+    // The cumulative groups as a second LaTeX table, in the same style as the matrix (see Latex).
+    private static string CumulativeLatex(string parser, List<CumulativeRow> rows)
+    {
+        if (rows.Count == 0) return "";
+        string? Total(Func<CumulativeRow, string> total)
+        {
+            var distinct = rows.Select(total).Distinct().ToList();
+            return distinct.Count == 1 && distinct[0] != "" ? distinct[0] : null;
+        }
+        string?[] totals = [Total(r => r.Focused.CoverableLines), Total(r => r.Focused.TotalBranches),
+            Total(r => r.Full.CoverableLines), Total(r => r.Full.TotalBranches)];
+        var withFindings = rows.Any(r => r.Findings is not ("" or "0"));
+        var columns = 4 + 4 + (withFindings ? 1 : 0);
+
+        var library = parser == "System" ? "System.Text.Json" : "Newtonsoft.Json";
+        var tex = new StringBuilder();
+        tex.AppendLine();
+        tex.AppendLine("\\begin{table}[htbp]");
+        tex.AppendLine("\\centering");
+        tex.AppendLine("\\small");
+        tex.AppendLine($"\\caption{{{Tex(library)}, bare parsing: cumulative coverage of the runs in Table~\\ref{{tab:matrix-{parser.ToLowerInvariant()}}}, merged per fuzzing mode.}}");
+        tex.AppendLine($"\\label{{tab:cumulative-{parser.ToLowerInvariant()}}}");
+        tex.AppendLine("\\begin{adjustbox}{max width=\\linewidth}");
+        tex.AppendLine($"\\begin{{tabular}}{{l{new string('r', columns - 1)}}}");
+        tex.AppendLine("\\toprule");
+        var lead = string.Concat(Enumerable.Repeat(" &", columns - 4));
+        var from = columns - 3;
+        tex.AppendLine($"{lead} \\multicolumn{{2}}{{c}}{{Tokenizer classes}} & \\multicolumn{{2}}{{c}}{{Whole library}} \\\\");
+        tex.AppendLine($"\\cmidrule(lr){{{from}-{from + 1}}} \\cmidrule(lr){{{from + 2}-{from + 3}}}");
+        tex.AppendLine("Runs merged & Runs & Documents & Accepted" + (withFindings ? " & Findings" : "") +
+                       " & Lines & Branches & Lines & Branches \\\\");
+        if (totals.Any(t => t != null))
+            tex.AppendLine(lead + " " + string.Join(" & ", totals.Select(t => t == null ? "" : $"{{\\footnotesize of {Thousands(t)}}}")) + " \\\\");
+        tex.AppendLine("\\midrule");
+        foreach (var row in rows)
+        {
+            // The two groups that merge several modes come after a rule.
+            if (row.Name == Cumulative.Groups.First(g => g.Modes.Length > 1).Name) tex.AppendLine("\\midrule");
+            List<string> cells = [Tex(row.Name), row.Runs, Thousands(row.Documents), Share(row.Accepted, row.Documents)];
+            if (withFindings) cells.Add(row.Findings);
+            cells.Add(CoverageCell(row.Focused.Line, row.Focused.CoveredLines, row.Focused.CoverableLines, totals[0]));
+            cells.Add(CoverageCell(row.Focused.Branch, row.Focused.CoveredBranches, row.Focused.TotalBranches, totals[1]));
+            cells.Add(CoverageCell(row.Full.Line, row.Full.CoveredLines, row.Full.CoverableLines, totals[2]));
+            cells.Add(CoverageCell(row.Full.Branch, row.Full.CoveredBranches, row.Full.TotalBranches, totals[3]));
+            tex.AppendLine(string.Join(" & ", cells) + " \\\\");
+        }
+        tex.AppendLine("\\bottomrule");
+        tex.AppendLine("\\end{tabular}");
+        tex.AppendLine("\\end{adjustbox}");
+        tex.AppendLine("\\par\\smallskip");
+        tex.AppendLine("{\\footnotesize\\raggedright");
+        tex.AppendLine("A line counts as covered when any of the merged runs covered it. Runs: the runs merged, across every " +
+                       "comment rule, comma rule and weighting. Documents and Accepted are added up over those runs." +
+                       (withFindings ? "" : " No run had findings."));
+        tex.AppendLine("\\par}");
+        tex.AppendLine("\\end{table}");
+        return tex.ToString();
     }
 
     // The folder CoverageRunner writes a report to with --ReportDir.
@@ -259,7 +388,7 @@ internal static class Matrix
 
         var notes = new List<string>
         {
-            "Each cell is one 120\\,s run with seed 1. Accepted is the share of documents the parser accepted. " +
+            "Each cell is one run: 120\\,s with seed 1, or for Corpus one pass over the corpus documents, unmutated. Accepted is the share of documents the parser accepted. " +
             "Coverage is given as percentage (covered count), for the tokenizer classes and for the whole library."
         };
         if (!withFindings && measured.Count > 0) notes.Add("No run had findings.");

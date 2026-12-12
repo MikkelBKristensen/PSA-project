@@ -1,0 +1,26 @@
+Summary - System, Corpus mode (bare, comments Skip, trailing commas Allow, weights Balanced): coverage of [System.Text.Json]* from one pass over the corpus, classes +System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState
+  Generated on: 12/12/2026 - 17.31.31
+  Coverage date: 12/12/2026 - 17.31.26
+  Parser: Cobertura
+  Assemblies: 1
+  Classes: 4
+  Files: 8
+  Line coverage: 14.1%
+  Covered lines: 401
+  Uncovered lines: 2423
+  Coverable lines: 2824
+  Total lines: 7901
+  Branch coverage: 10.2% (194 of 1898)
+  Covered branches: 194
+  Total branches: 1898
+  Method coverage: 21.1% (49 of 232)
+  Full method coverage: 6.8% (16 of 232)
+  Covered methods: 49
+  Fully covered methods: 16
+  Total methods: 232
+
+System.Text.Json                      14.1%
+  System.Text.Json.BitStack           43.4%
+  System.Text.Json.JsonReaderHelper    7.3%
+  System.Text.Json.JsonReaderState    47.8%
+  System.Text.Json.Utf8JsonReader     14.3%

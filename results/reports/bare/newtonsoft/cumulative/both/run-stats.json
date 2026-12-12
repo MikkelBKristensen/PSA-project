@@ -1,0 +1,10 @@
+{
+  "Group": "newtonsoft, cumulative: Both",
+  "Runs": 4,
+  "RunsWithoutRawCoverage": 0,
+  "Documents": 16323730,
+  "Accepted": 861693,
+  "Findings": 0,
+  "Characters": 519219470,
+  "ClassFilters": "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+}

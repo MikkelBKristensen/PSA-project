@@ -1,0 +1,10 @@
+{
+  "Group": "newtonsoft, cumulative: Corpus only (baseline)",
+  "Runs": 2,
+  "RunsWithoutRawCoverage": 0,
+  "Documents": 26,
+  "Accepted": 26,
+  "Findings": 0,
+  "Characters": 2652,
+  "ClassFilters": "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+}

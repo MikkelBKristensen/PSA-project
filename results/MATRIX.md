@@ -8,9 +8,9 @@ reaches, under every combination of:
 | Comment rule | Allow, Disallow, Skip |
 | Comma rule (trailing commas) | Allow, Disallow |
 | Weighting | Equal, Balanced |
-| Fuzzing | Grammar only, Mutation only, Both |
+| Fuzzing | Corpus only (the baseline), Grammar only, Mutation only, Both |
 
-That is 36 rows per library. They are generated from the reports in `reports/` with
+That is 48 rows per library. They are generated from the reports in `reports/` with
 `dotnet run --project Fuzzers.CLIRunner -- --Matrix ../results/reports` (run from `Json-fuzzer/`).
 
 Each coverage cell gives the percentage and the counts behind it, e.g. `15.2% (432 of 2,824)` covered lines; the CSV
@@ -116,6 +116,105 @@ So the Equal runs (6–10) use `--Mode Grammar,Both` instead of `--Mode All`, an
   run under each weighting.
 
 This saves 6 runs of 120 s (5 for System.Text.Json and 1 for Newtonsoft).
+
+## The corpus baseline (Corpus only)
+
+The baseline shows what the seed documents reach on their own, before any fuzzing. `--Mode Corpus` parses each of the
+13 documents in `Json-fuzzer/corpus` once, unmutated, under the run's comment and comma rules, and stops: `--RunTime`
+does not apply. The corpus is strict JSON (no comments, no trailing commas), so every document must be accepted, and a
+rejection counts as a finding. `--Mode All` still means the three fuzzing modes; the baseline is only run when asked for.
+
+Mutation only and Both are what the fuzzer adds to this baseline, Mutation only from the same seed documents.
+
+Like Mutation only, the baseline does not use the grammar, so the weighting cannot change it. It is run once per rule
+pair, under `weights-balanced/corpus/`, and the matrix shows it in the Equal rows too, noted as "same run as
+Balanced (the corpus baseline does not use the grammar)".
+
+## Cumulative coverage
+
+`--Cumulative ../results/reports` merges the raw Coverlet files of the bare runs, per library, with ReportGenerator.
+A line counts as covered when any of the merged runs covered it, so the result is how much the runs reach
+together. Each group merges every comment rule, comma rule and weighting that was run:
+
+| Group | Folder | Merges |
+|---|---|---|
+| Corpus only (baseline) | `corpus` | the baseline runs |
+| Grammar only | `grammar` | the Grammar only runs |
+| Mutation only | `mutation` | the Mutation only runs |
+| Both | `both` | the Both runs |
+| All three fuzzing modes | `fuzzing` | Grammar only, Mutation only and Both |
+| Everything, baseline included | `all` | all of the above |
+
+Details:
+
+- **Output.** Each group is written to `reports/bare/<library>/cumulative/<group>/`. It holds the same two
+  `Summary.txt` files as a single run, plus:
+  - `run-stats.json`, with the number of runs and their documents, accepted and findings added up;
+  - `runs.txt`, listing the run folders that were merged.
+- **Class filters.** The focused report uses the class filters the runs themselves used, read from the title of their
+  filtered `Summary.txt`. So its numbers compare directly with the rows above. If the runs of a library used
+  different filters, the command stops and asks for `--ClassFilters`.
+- **Line and branch coverage.** Both come from ReportGenerator's merge. Line coverage should be the union of the runs,
+  but for System.Text.Json's whole-library numbers it is not, because of a ReportGenerator bug (see "Known problem"
+  below).
+- **Needs the raw files.** The raw files are not in Git (see "Folder layout"), so this only works on the machine
+  that made the runs. A run folder without them is left out with a warning, and `runs.txt` lists it.
+- **Merging instead of one long run.** Merging measures the same thing as a single run that goes through every
+  variant: the union of what was parsed. It also reuses the runs as they are and keeps each one in the matrix.
+
+### Known problem: System.Text.Json's whole-library cumulative numbers are wrong
+
+ReportGenerator's merge treats two different files with the same file name as one file. That makes the whole-library
+cumulative numbers for System.Text.Json wrong. The focused (tokenizer) numbers and all of Newtonsoft's numbers are
+correct.
+
+**Cause.** When ReportGenerator merges a class from several reports, it pairs each incoming file with the first file
+of that class that `CodeFile.Equals` it. `Equals` compares only the name after the last `/`, ignoring the directory.
+(`GetHashCode` uses the full path, so the two do not even agree.) Three System.Text.Json classes each have two different
+files with the same name: a shared helper in `Common/` and their own file.
+
+| Class | Shared helper | Own file, same name |
+|---|---|---|
+| `ThrowHelper` | `Common/ThrowHelper.cs` (1 coverable line) | `src/System/Text/Json/ThrowHelper.cs` (207) |
+| `JsonHelpers` | `Common/JsonHelpers.cs` (45) | `src/System/Text/Json/JsonHelpers.cs` (147) |
+| `ReflectionExtensions` | `Common/ReflectionExtensions.cs` (91) | `src/System/ReflectionExtensions.cs` (146) |
+
+**Effect.** The first report is read correctly. From the second report on, the own file's line data is merged into
+the `Common/` file, by line number:
+
+- The `Common/` file ends up with the union of both files' line numbers, so the coverable lines go up.
+- The own file keeps only the first report's hits, and the other runs' hits are counted on the `Common/` file.
+
+So in the merged HTML reports, those six files also show wrong coverage line by line.
+
+**How it was confirmed.** Every System run has the same 20,839 coverable lines. Simulating that merge rule on the
+eight Both runs gives exactly ReportGenerator's result, 1,105 of 21,317 lines.
+
+**Where it does not apply:**
+
+- A single run is not affected. Within one report, files are only added, never matched by name, so each run's own
+  report is correct.
+- The focused numbers are not affected, because none of the three classes is in the tokenizer filter.
+- Newtonsoft is not affected, because it has no class with two same-named files.
+
+The System whole-library cumulative numbers, as ReportGenerator reports them and as the exact union of the runs'
+raw coverage (counted separately from the raw files):
+
+| Group | Runs | Reported by ReportGenerator | Actual union |
+|---|---|---|---|
+| Corpus only (baseline) | 4 | 669 of 21,317 (3.1%) | 668 of 20,839 (3.2%) |
+| Grammar only | 8 | 898 of 21,317 (4.2%) | 878 of 20,839 (4.2%) |
+| Mutation only | 4 | 1,086 of 21,317 (5.0%) | 1,027 of 20,839 (4.9%) |
+| Both | 8 | 1,105 of 21,317 (5.1%) | 1,044 of 20,839 (5.0%) |
+| All three fuzzing modes | 20 | 1,105 of 21,317 (5.1%) | 1,044 of 20,839 (5.0%) |
+| Everything, baseline included | 24 | 1,105 of 21,317 (5.1%) | 1,044 of 20,839 (5.0%) |
+
+The matrices still show the reported numbers. A fix would be to merge the raw files by full path before ReportGenerator
+and hand it a single file. That would make line coverage exact, but branch coverage would become an approximation.
+
+`--Matrix` adds the merged groups to the matrices when they exist: a "Cumulative coverage" table at the end of
+`matrix-<library>.md`, a second table in `matrix-<library>.tex` (labelled `tab:cumulative-<library>`), and
+`matrix-<library>-cumulative.csv`.
 
 ## Findings and rejections
 
@@ -235,15 +334,22 @@ lines under Allow, under both weightings.
 Each run's report is in
 
 ```
-reports/bare/<library>/comments-<rule>/trailing-commas-<rule>/weights-<weighting>/<grammar|mutation|both>/
+reports/bare/<library>/comments-<rule>/trailing-commas-<rule>/weights-<weighting>/<corpus|grammar|mutation|both>/
     run-stats.json           documents, accepted, rejected, findings, seed, arguments
     report/Summary.txt       coverage of the whole library
     report/filtered/Summary.txt   coverage of the tokenizer classes
     report/index.html, raw/  HTML report and raw Coverlet data (not in Git)
 ```
 
-Git keeps only the `Summary.txt` and `run-stats.json` files (`reports/.gitignore`); the HTML reports (tens of MB
-each) stay on the machine that made them.
+and the cumulative reports (see "Cumulative coverage") in
+
+```
+reports/bare/<library>/cumulative/<corpus|grammar|mutation|both|fuzzing|all>/
+    run-stats.json, runs.txt, report/Summary.txt, report/filtered/Summary.txt
+```
+
+Git keeps only the `Summary.txt`, `run-stats.json` and `runs.txt` files (`reports/.gitignore`); the HTML reports
+(tens of MB each) and the raw Coverlet data stay on the machine that made them.
 
 ## The runs
 
@@ -335,8 +441,32 @@ Variant 10 (Equal, comments Allow, trailing commas Allow):
 dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --RunTime 120 --Seed 1 --ReportDir ../results/reports --Parser NewtonSoft --Weights Equal --Comments Allow --TrailingCommas Allow --Mode Grammar,Both --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
 ```
 
-The matrices are then built from the reports, without running anything:
+The corpus baselines, one per rule pair (each a single pass over the corpus, so `--RunTime` and `--Seed` are left
+out; `--Weights Balanced` only picks the folder):
 
 ```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Disallow --TrailingCommas Disallow --Mode Corpus --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Disallow --TrailingCommas Allow --Mode Corpus --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Skip --TrailingCommas Disallow --Mode Corpus --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --ReportDir ../results/reports --Parser System --Weights Balanced --Comments Skip --TrailingCommas Allow --Mode Corpus --ClassFilters "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+```
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --ReportDir ../results/reports --Parser NewtonSoft --Weights Balanced --Comments Skip --TrailingCommas Allow --Mode Corpus --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+```
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Coverage --Bare --ReportDir ../results/reports --Parser NewtonSoft --Weights Balanced --Comments Allow --TrailingCommas Allow --Mode Corpus --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+```
+
+Then, on the machine that has the raw files, the cumulative reports are merged from the runs, and the matrices are
+built from all of it. Neither command fuzzes:
+
+```powershell
+dotnet run --project Fuzzers.CLIRunner -c Release -- --Cumulative ../results/reports
 dotnet run --project Fuzzers.CLIRunner -c Release -- --Matrix ../results/reports
 ```

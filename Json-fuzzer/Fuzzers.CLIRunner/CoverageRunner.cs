@@ -170,7 +170,8 @@ internal static class CoverageRunner
         Step("Building report");
         var reportsArg = $"-reports:{string.Join(';', reports)}";
         var variant = bare ? $"bare, comments {comments}, trailing commas {commas}, weights {weights}" : $"full exercises, weights {weights}";
-        var title = $"{parser}, {mode} mode ({variant}): coverage of {include} from {runner.RunTime:0.##} s of fuzzing";
+        var source = mode == FuzzMode.Corpus ? "one pass over the corpus" : $"{runner.RunTime:0.##} s of fuzzing";
+        var title = $"{parser}, {mode} mode ({variant}): coverage of {include} from {source}";
         Dotnet(dir, "reportgenerator", reportsArg, $"-targetdir:{reportDir}", "-reporttypes:Html;TextSummary",
             $"-title:{title}", "-verbosity:Warning");
 
@@ -207,7 +208,7 @@ internal static class CoverageRunner
     };
 
     // The .csproj bakes its own path into the assembly, so the runner can rebuild itself from wherever it runs.
-    private static string ProjectPath()
+    internal static string ProjectPath()
     {
         var path = typeof(CoverageRunner).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => a.Key == "ProjectPath")?.Value;
@@ -233,7 +234,7 @@ internal static class CoverageRunner
 
     // The coverage percentages from a ReportGenerator Summary.txt, plus the first classLines per-class lines.
     // Returns the line and branch coverage, e.g. "lines 73.6%, branches 73.1%".
-    private static string PrintSummary(string summaryFile, int classLines)
+    internal static string PrintSummary(string summaryFile, int classLines)
     {
         var lines = File.ReadAllLines(summaryFile);
         // "Summary", or "Summary - <title>" when the report has a title.
@@ -252,7 +253,7 @@ internal static class CoverageRunner
         return $"lines {Value("Line coverage:")}, branches {Value("Branch coverage:")}";
     }
 
-    private static void Step(string message) => Console.WriteLine($"==> {message}");
+    internal static void Step(string message) => Console.WriteLine($"==> {message}");
 
     private static IEnumerable<string> Split(string filters) =>
         filters.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -270,9 +271,9 @@ internal static class CoverageRunner
             .ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
     }
 
-    private static int Dotnet(string dir, params string[] args) => Dotnet(dir, args, allowFailure: false);
+    internal static int Dotnet(string dir, params string[] args) => Dotnet(dir, args, allowFailure: false);
 
-    private static int Dotnet(string dir, IEnumerable<string> args, bool allowFailure = false, StringBuilder? output = null)
+    internal static int Dotnet(string dir, IEnumerable<string> args, bool allowFailure = false, StringBuilder? output = null)
     {
         var info = new ProcessStartInfo("dotnet")
         {

@@ -1,0 +1,10 @@
+{
+  "Group": "system, cumulative: Everything, baseline included",
+  "Runs": 24,
+  "RunsWithoutRawCoverage": 0,
+  "Documents": 101213556,
+  "Accepted": 41511340,
+  "Findings": 0,
+  "Characters": 5364698954,
+  "ClassFilters": "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+}

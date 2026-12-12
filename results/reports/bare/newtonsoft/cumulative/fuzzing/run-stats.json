@@ -1,0 +1,10 @@
+{
+  "Group": "newtonsoft, cumulative: All three fuzzing modes",
+  "Runs": 10,
+  "RunsWithoutRawCoverage": 0,
+  "Documents": 60597362,
+  "Accepted": 27105511,
+  "Findings": 0,
+  "Characters": 3258718153,
+  "ClassFilters": "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
+}

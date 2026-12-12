@@ -1,0 +1,4 @@
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-balanced/grammar
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-equal/grammar
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-balanced/grammar
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-equal/grammar

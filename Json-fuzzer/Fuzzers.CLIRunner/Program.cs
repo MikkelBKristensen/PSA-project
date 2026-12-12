@@ -16,9 +16,10 @@ public static class Program
             var runner = new RunnerOptions();
             var config = ArgHelper(args, runner);
 
-            // --Matrix only reads reports. --Coverage reruns the same arguments in an instrumented copy and reports on
-            // it; otherwise just fuzz.
+            // --Matrix and --Cumulative only work on existing reports. --Coverage reruns the same arguments in an
+            // instrumented copy and reports on it; otherwise just fuzz.
             if (runner.Matrix != "") return Matrix.Write(runner.Matrix);
+            if (runner.Cumulative != "") return Cumulative.Write(runner);
             return runner.Coverage
                 ? CoverageRunner.Run(runner)
                 : FuzzLoop.Run(config, runner, args).GetAwaiter().GetResult();

@@ -1,0 +1,219 @@
+Summary - newtonsoft, cumulative: Corpus only (baseline)
+  Generated on: 12/12/2026 - 17.33.25
+  Coverage date: 12/12/2026 - 17.32.14 - 12/12/2026 - 17.32.43
+  Parser: MultiReport (2x Cobertura)
+  Assemblies: 1
+  Classes: 197
+  Files: 178
+  Line coverage: 5.3%
+  Covered lines: 950
+  Uncovered lines: 16715
+  Coverable lines: 17665
+  Total lines: 62536
+  Branch coverage: 5.1% (647 of 12530)
+  Covered branches: 647
+  Total branches: 12530
+  Method coverage: 6% (184 of 3032)
+  Full method coverage: 3.5% (108 of 3032)
+  Covered methods: 184
+  Fully covered methods: 108
+  Total methods: 3032
+
+Newtonsoft.Json                                                           5.3%
+  Newtonsoft.Json.Bson.BsonArray                                            0%
+  Newtonsoft.Json.Bson.BsonBinary                                           0%
+  Newtonsoft.Json.Bson.BsonBinaryWriter                                     0%
+  Newtonsoft.Json.Bson.BsonBoolean                                          0%
+  Newtonsoft.Json.Bson.BsonEmpty                                            0%
+  Newtonsoft.Json.Bson.BsonObject                                           0%
+  Newtonsoft.Json.Bson.BsonObjectId                                         0%
+  Newtonsoft.Json.Bson.BsonReader                                           0%
+  Newtonsoft.Json.Bson.BsonRegex                                            0%
+  Newtonsoft.Json.Bson.BsonString                                           0%
+  Newtonsoft.Json.Bson.BsonValue                                            0%
+  Newtonsoft.Json.Bson.BsonWriter                                           0%
+  Newtonsoft.Json.Converters.BinaryConverter                                0%
+  Newtonsoft.Json.Converters.BsonObjectIdConverter                          0%
+  Newtonsoft.Json.Converters.CustomCreationConverter<T>                     0%
+  Newtonsoft.Json.Converters.DataSetConverter                               0%
+  Newtonsoft.Json.Converters.DataTableConverter                             0%
+  Newtonsoft.Json.Converters.DateTimeConverterBase                          0%
+  Newtonsoft.Json.Converters.DiscriminatedUnionConverter                    0%
+  Newtonsoft.Json.Converters.EntityKeyMemberConverter                       0%
+  Newtonsoft.Json.Converters.ExpandoObjectConverter                         0%
+  Newtonsoft.Json.Converters.IsoDateTimeConverter                           0%
+  Newtonsoft.Json.Converters.JavaScriptDateTimeConverter                    0%
+  Newtonsoft.Json.Converters.KeyValuePairConverter                          0%
+  Newtonsoft.Json.Converters.RegexConverter                                 0%
+  Newtonsoft.Json.Converters.StringEnumConverter                            0%
+  Newtonsoft.Json.Converters.UnixDateTimeConverter                          0%
+  Newtonsoft.Json.Converters.VersionConverter                               0%
+  Newtonsoft.Json.Converters.XAttributeWrapper                              0%
+  Newtonsoft.Json.Converters.XCommentWrapper                                0%
+  Newtonsoft.Json.Converters.XContainerWrapper                              0%
+  Newtonsoft.Json.Converters.XDeclarationWrapper                            0%
+  Newtonsoft.Json.Converters.XDocumentTypeWrapper                           0%
+  Newtonsoft.Json.Converters.XDocumentWrapper                               0%
+  Newtonsoft.Json.Converters.XElementWrapper                                0%
+  Newtonsoft.Json.Converters.XmlDeclarationWrapper                          0%
+  Newtonsoft.Json.Converters.XmlDocumentTypeWrapper                         0%
+  Newtonsoft.Json.Converters.XmlDocumentWrapper                             0%
+  Newtonsoft.Json.Converters.XmlElementWrapper                              0%
+  Newtonsoft.Json.Converters.XmlNodeConverter                               0%
+  Newtonsoft.Json.Converters.XmlNodeWrapper                                 0%
+  Newtonsoft.Json.Converters.XObjectWrapper                                 0%
+  Newtonsoft.Json.Converters.XProcessingInstructionWrapper                  0%
+  Newtonsoft.Json.Converters.XTextWrapper                                   0%
+  Newtonsoft.Json.DefaultJsonNameTable                                      0%
+  Newtonsoft.Json.JsonArrayAttribute                                        0%
+  Newtonsoft.Json.JsonContainerAttribute                                    0%
+  Newtonsoft.Json.JsonConvert                                             4.1%
+  Newtonsoft.Json.JsonConverter                                             0%
+  Newtonsoft.Json.JsonConverter<T>                                          0%
+  Newtonsoft.Json.JsonConverterAttribute                                    0%
+  Newtonsoft.Json.JsonDictionaryAttribute                                   0%
+  Newtonsoft.Json.JsonException                                             0%
+  Newtonsoft.Json.JsonExtensionDataAttribute                                0%
+  Newtonsoft.Json.JsonObjectAttribute                                       0%
+  Newtonsoft.Json.JsonPosition                                           11.5%
+  Newtonsoft.Json.JsonPropertyAttribute                                     0%
+  Newtonsoft.Json.JsonReader                                             22.5%
+  Newtonsoft.Json.JsonReaderException                                       0%
+  Newtonsoft.Json.JsonSerializationException                                0%
+  Newtonsoft.Json.JsonSerializer                                            0%
+  Newtonsoft.Json.JsonSerializerSettings                                    0%
+  Newtonsoft.Json.JsonTextReader                                         19.5%
+  Newtonsoft.Json.JsonTextWriter                                            0%
+  Newtonsoft.Json.JsonValidatingReader                                      0%
+  Newtonsoft.Json.JsonWriter                                                0%
+  Newtonsoft.Json.JsonWriterException                                       0%
+  Newtonsoft.Json.Linq.Extensions                                           0%
+  Newtonsoft.Json.Linq.JArray                                            12.2%
+  Newtonsoft.Json.Linq.JConstructor                                         0%
+  Newtonsoft.Json.Linq.JContainer                                        24.6%
+  Newtonsoft.Json.Linq.JEnumerable<T>                                       0%
+  Newtonsoft.Json.Linq.JObject                                           13.5%
+  Newtonsoft.Json.Linq.JProperty                                           12%
+  Newtonsoft.Json.Linq.JPropertyDescriptor                                  0%
+  Newtonsoft.Json.Linq.JPropertyKeyedCollection                          27.1%
+  Newtonsoft.Json.Linq.JRaw                                                 0%
+  Newtonsoft.Json.Linq.JsonCloneSettings                                    0%
+  Newtonsoft.Json.Linq.JsonLoadSettings                                    55%
+  Newtonsoft.Json.Linq.JsonMergeSettings                                    0%
+  Newtonsoft.Json.Linq.JsonPath.ArrayIndexFilter                            0%
+  Newtonsoft.Json.Linq.JsonPath.ArrayMultipleIndexFilter                    0%
+  Newtonsoft.Json.Linq.JsonPath.ArraySliceFilter                            0%
+  Newtonsoft.Json.Linq.JsonPath.BooleanQueryExpression                      0%
+  Newtonsoft.Json.Linq.JsonPath.CompositeExpression                         0%
+  Newtonsoft.Json.Linq.JsonPath.FieldFilter                                 0%
+  Newtonsoft.Json.Linq.JsonPath.FieldMultipleFilter                         0%
+  Newtonsoft.Json.Linq.JsonPath.JPath                                       0%
+  Newtonsoft.Json.Linq.JsonPath.PathFilter                                  0%
+  Newtonsoft.Json.Linq.JsonPath.QueryExpression                             0%
+  Newtonsoft.Json.Linq.JsonPath.QueryFilter                                 0%
+  Newtonsoft.Json.Linq.JsonPath.QueryScanFilter                             0%
+  Newtonsoft.Json.Linq.JsonPath.RootFilter                                  0%
+  Newtonsoft.Json.Linq.JsonPath.ScanFilter                                  0%
+  Newtonsoft.Json.Linq.JsonPath.ScanMultipleFilter                          0%
+  Newtonsoft.Json.Linq.JToken                                             5.6%
+  Newtonsoft.Json.Linq.JTokenEqualityComparer                               0%
+  Newtonsoft.Json.Linq.JTokenReader                                         0%
+  Newtonsoft.Json.Linq.JTokenWriter                                         0%
+  Newtonsoft.Json.Linq.JValue                                             7.2%
+  Newtonsoft.Json.Schema.Extensions                                         0%
+  Newtonsoft.Json.Schema.JsonSchema                                         0%
+  Newtonsoft.Json.Schema.JsonSchemaBuilder                                  0%
+  Newtonsoft.Json.Schema.JsonSchemaConstants                                0%
+  Newtonsoft.Json.Schema.JsonSchemaException                                0%
+  Newtonsoft.Json.Schema.JsonSchemaGenerator                                0%
+  Newtonsoft.Json.Schema.JsonSchemaModel                                    0%
+  Newtonsoft.Json.Schema.JsonSchemaModelBuilder                             0%
+  Newtonsoft.Json.Schema.JsonSchemaNode                                     0%
+  Newtonsoft.Json.Schema.JsonSchemaNodeCollection                           0%
+  Newtonsoft.Json.Schema.JsonSchemaResolver                                 0%
+  Newtonsoft.Json.Schema.JsonSchemaWriter                                   0%
+  Newtonsoft.Json.Schema.ValidationEventArgs                                0%
+  Newtonsoft.Json.Serialization.CachedAttributeGetter<T>                    0%
+  Newtonsoft.Json.Serialization.CamelCaseNamingStrategy                     0%
+  Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver      0%
+  Newtonsoft.Json.Serialization.DefaultContractResolver                     0%
+  Newtonsoft.Json.Serialization.DefaultNamingStrategy                       0%
+  Newtonsoft.Json.Serialization.DefaultReferenceResolver                    0%
+  Newtonsoft.Json.Serialization.DefaultSerializationBinder                  0%
+  Newtonsoft.Json.Serialization.DiagnosticsTraceWriter                      0%
+  Newtonsoft.Json.Serialization.DynamicValueProvider                        0%
+  Newtonsoft.Json.Serialization.ErrorContext                                0%
+  Newtonsoft.Json.Serialization.ErrorEventArgs                              0%
+  Newtonsoft.Json.Serialization.ExpressionValueProvider                     0%
+  Newtonsoft.Json.Serialization.JsonArrayContract                           0%
+  Newtonsoft.Json.Serialization.JsonContainerContract                       0%
+  Newtonsoft.Json.Serialization.JsonContract                                0%
+  Newtonsoft.Json.Serialization.JsonDictionaryContract                      0%
+  Newtonsoft.Json.Serialization.JsonDynamicContract                         0%
+  Newtonsoft.Json.Serialization.JsonFormatterConverter                      0%
+  Newtonsoft.Json.Serialization.JsonISerializableContract                   0%
+  Newtonsoft.Json.Serialization.JsonLinqContract                            0%
+  Newtonsoft.Json.Serialization.JsonObjectContract                          0%
+  Newtonsoft.Json.Serialization.JsonPrimitiveContract                       0%
+  Newtonsoft.Json.Serialization.JsonProperty                                0%
+  Newtonsoft.Json.Serialization.JsonPropertyCollection                      0%
+  Newtonsoft.Json.Serialization.JsonSerializerInternalBase                  0%
+  Newtonsoft.Json.Serialization.JsonSerializerInternalReader                0%
+  Newtonsoft.Json.Serialization.JsonSerializerInternalWriter                0%
+  Newtonsoft.Json.Serialization.JsonSerializerProxy                         0%
+  Newtonsoft.Json.Serialization.JsonStringContract                          0%
+  Newtonsoft.Json.Serialization.JsonTypeReflector                           0%
+  Newtonsoft.Json.Serialization.KebabCaseNamingStrategy                     0%
+  Newtonsoft.Json.Serialization.MemoryTraceWriter                           0%
+  Newtonsoft.Json.Serialization.NamingStrategy                              0%
+  Newtonsoft.Json.Serialization.ReflectionAttributeProvider                 0%
+  Newtonsoft.Json.Serialization.ReflectionValueProvider                     0%
+  Newtonsoft.Json.Serialization.SerializationBinderAdapter                  0%
+  Newtonsoft.Json.Serialization.SnakeCaseNamingStrategy                     0%
+  Newtonsoft.Json.Serialization.TraceJsonReader                             0%
+  Newtonsoft.Json.Serialization.TraceJsonWriter                             0%
+  Newtonsoft.Json.Utilities.AsyncUtils                                      0%
+  Newtonsoft.Json.Utilities.Base64Encoder                                   0%
+  Newtonsoft.Json.Utilities.BidirectionalDictionary<T1, T2>                 0%
+  Newtonsoft.Json.Utilities.BoxedPrimitives                              59.4%
+  Newtonsoft.Json.Utilities.BufferUtils                                  36.3%
+  Newtonsoft.Json.Utilities.CollectionUtils                               2.6%
+  Newtonsoft.Json.Utilities.CollectionWrapper<T>                            0%
+  Newtonsoft.Json.Utilities.ConvertUtils                                  7.9%
+  Newtonsoft.Json.Utilities.DateTimeParser                               83.8%
+  Newtonsoft.Json.Utilities.DateTimeUtils                                10.5%
+  Newtonsoft.Json.Utilities.DictionaryWrapper<T1, T2>                       0%
+  Newtonsoft.Json.Utilities.DynamicProxy<T>                                 0%
+  Newtonsoft.Json.Utilities.DynamicProxyMetaObject<T>                       0%
+  Newtonsoft.Json.Utilities.DynamicReflectionDelegateFactory                0%
+  Newtonsoft.Json.Utilities.DynamicUtils                                    0%
+  Newtonsoft.Json.Utilities.EnumInfo                                        0%
+  Newtonsoft.Json.Utilities.EnumUtils                                       0%
+  Newtonsoft.Json.Utilities.ExpressionReflectionDelegateFactory             0%
+  Newtonsoft.Json.Utilities.FSharpFunction                                  0%
+  Newtonsoft.Json.Utilities.FSharpUtils                                     0%
+  Newtonsoft.Json.Utilities.ILGeneratorExtensions                           0%
+  Newtonsoft.Json.Utilities.ImmutableCollectionsUtils                       0%
+  Newtonsoft.Json.Utilities.JavaScriptUtils                                 0%
+  Newtonsoft.Json.Utilities.JsonTokenUtils                               33.3%
+  Newtonsoft.Json.Utilities.LateBoundReflectionDelegateFactory              0%
+  Newtonsoft.Json.Utilities.MathUtils                                       0%
+  Newtonsoft.Json.Utilities.MiscellaneousUtils                              0%
+  Newtonsoft.Json.Utilities.NoThrowExpressionVisitor                        0%
+  Newtonsoft.Json.Utilities.NoThrowGetBinderMember                          0%
+  Newtonsoft.Json.Utilities.NoThrowSetBinderMember                          0%
+  Newtonsoft.Json.Utilities.ReflectionDelegateFactory                       0%
+  Newtonsoft.Json.Utilities.ReflectionObject                                0%
+  Newtonsoft.Json.Utilities.ReflectionUtils                                 0%
+  Newtonsoft.Json.Utilities.StringBuffer                                 67.7%
+  Newtonsoft.Json.Utilities.StringReference                               100%
+  Newtonsoft.Json.Utilities.StringReferenceExtensions                       0%
+  Newtonsoft.Json.Utilities.StringUtils                                     3%
+  Newtonsoft.Json.Utilities.StructMultiKey<T1, T2>                          0%
+  Newtonsoft.Json.Utilities.ThreadSafeStore<T1, T2>                         0%
+  Newtonsoft.Json.Utilities.TypeExtensions                                  0%
+  Newtonsoft.Json.Utilities.TypeInformation                                 0%
+  Newtonsoft.Json.Utilities.ValidationUtils                              66.6%
+  System.Diagnostics.CodeAnalysis.FeatureGuardAttribute                     0%
+  System.Diagnostics.CodeAnalysis.FeatureSwitchDefinitionAttribute          0%
+  System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute              0%

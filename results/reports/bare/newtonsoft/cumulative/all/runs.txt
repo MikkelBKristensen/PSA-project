@@ -1,0 +1,12 @@
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-balanced/both
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-balanced/corpus
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-balanced/grammar
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-balanced/mutation
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-equal/both
+bare/newtonsoft/comments-allow/trailing-commas-allow/weights-equal/grammar
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-balanced/both
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-balanced/corpus
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-balanced/grammar
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-balanced/mutation
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-equal/both
+bare/newtonsoft/comments-skip/trailing-commas-allow/weights-equal/grammar

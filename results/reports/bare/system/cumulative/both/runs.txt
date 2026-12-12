@@ -1,0 +1,8 @@
+bare/system/comments-disallow/trailing-commas-allow/weights-balanced/both
+bare/system/comments-disallow/trailing-commas-allow/weights-equal/both
+bare/system/comments-disallow/trailing-commas-disallow/weights-balanced/both
+bare/system/comments-disallow/trailing-commas-disallow/weights-equal/both
+bare/system/comments-skip/trailing-commas-allow/weights-balanced/both
+bare/system/comments-skip/trailing-commas-allow/weights-equal/both
+bare/system/comments-skip/trailing-commas-disallow/weights-balanced/both
+bare/system/comments-skip/trailing-commas-disallow/weights-equal/both

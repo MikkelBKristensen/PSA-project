@@ -1,0 +1,7 @@
+Runs merged,Runs,Documents,Accepted,Findings,Line coverage,Covered lines,Coverable lines,Branch coverage,Covered branches,Total branches,Focused line coverage,Focused covered lines,Focused coverable lines,Focused branch coverage,Focused covered branches,Focused total branches
+Corpus only (baseline),4,52,52,0,3.1%,669,21317,2.3%,265,11432,14.9%,423,2824,11.1%,212,1898
+Grammar only,8,44857008,37990169,0,4.2%,898,21317,3.4%,392,11432,20.2%,573,2824,16.5%,315,1898
+Mutation only,4,31296226,2721573,0,5%,1086,21317,4.4%,504,11432,23.1%,654,2824,20.2%,384,1898
+Both,8,25060270,799546,0,5.1%,1105,21317,4.5%,516,11432,23.6%,668,2824,20.7%,394,1898
+All three fuzzing modes,20,101213504,41511288,0,5.1%,1105,21317,4.5%,516,11432,23.6%,668,2824,20.7%,394,1898
+"Everything, baseline included",24,101213556,41511340,0,5.1%,1105,21317,4.5%,516,11432,23.6%,668,2824,20.7%,394,1898

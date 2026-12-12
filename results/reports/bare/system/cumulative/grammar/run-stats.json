@@ -1,0 +1,10 @@
+{
+  "Group": "system, cumulative: Grammar only",
+  "Runs": 8,
+  "RunsWithoutRawCoverage": 0,
+  "Documents": 44857008,
+  "Accepted": 37990169,
+  "Findings": 0,
+  "Characters": 1220142435,
+  "ClassFilters": "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+}

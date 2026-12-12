@@ -1,0 +1,26 @@
+Summary - system, cumulative: Everything, baseline included, classes +System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState
+  Generated on: 12/12/2026 - 17.36.38
+  Coverage date: 11/12/2026 - 12.14.28 - 12/12/2026 - 17.31.26
+  Parser: MultiReport (24x Cobertura)
+  Assemblies: 1
+  Classes: 4
+  Files: 8
+  Line coverage: 23.6%
+  Covered lines: 668
+  Uncovered lines: 2156
+  Coverable lines: 2824
+  Total lines: 7901
+  Branch coverage: 20.7% (394 of 1898)
+  Covered branches: 394
+  Total branches: 1898
+  Method coverage: 25.4% (59 of 232)
+  Full method coverage: 11.6% (27 of 232)
+  Covered methods: 59
+  Fully covered methods: 27
+  Total methods: 232
+
+System.Text.Json                      23.6%
+  System.Text.Json.BitStack           43.4%
+  System.Text.Json.JsonReaderHelper    7.6%
+  System.Text.Json.JsonReaderState     100%
+  System.Text.Json.Utf8JsonReader     24.8%

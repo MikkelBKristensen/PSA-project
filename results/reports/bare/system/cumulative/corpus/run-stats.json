@@ -1,0 +1,10 @@
+{
+  "Group": "system, cumulative: Corpus only (baseline)",
+  "Runs": 4,
+  "RunsWithoutRawCoverage": 0,
+  "Documents": 52,
+  "Accepted": 52,
+  "Findings": 0,
+  "Characters": 5304,
+  "ClassFilters": "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+}

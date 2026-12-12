@@ -1,0 +1,244 @@
+Summary - system, cumulative: Both
+  Generated on: 12/12/2026 - 17.35.46
+  Coverage date: 11/12/2026 - 12.18.36 - 11/12/2026 - 13.55.16
+  Parser: MultiReport (8x Cobertura)
+  Assemblies: 1
+  Classes: 222
+  Files: 307
+  Line coverage: 5.1%
+  Covered lines: 1105
+  Uncovered lines: 20212
+  Coverable lines: 21317
+  Total lines: 71455
+  Branch coverage: 4.5% (516 of 11432)
+  Covered branches: 516
+  Total branches: 11432
+  Method coverage: 4.1% (156 of 3740)
+  Full method coverage: 2.8% (108 of 3740)
+  Covered methods: 156
+  Fully covered methods: 108
+  Total methods: 3740
+
+System.Text.Json                                                                                                    5.1%
+  System.HexConverter                                                                                                84%
+  System.Marvin                                                                                                       0%
+  System.Net.ArrayBuffer                                                                                              0%
+  System.Runtime.InteropServices.JsonMarshal                                                                          0%
+  System.SR                                                                                                        17.3%
+  System.Text.Json.AppContextSwitchHelper                                                                             0%
+  System.Text.Json.BitStack                                                                                        43.4%
+  System.Text.Json.JsonCamelCaseNamingPolicy                                                                          0%
+  System.Text.Json.JsonConstants                                                                                   55.5%
+  System.Text.Json.JsonDocument                                                                                    19.5%
+  System.Text.Json.JsonDocumentOptions                                                                             66.6%
+  System.Text.Json.JsonElement                                                                                        0%
+  System.Text.Json.JsonEncodedText                                                                                    0%
+  System.Text.Json.JsonException                                                                                   17.6%
+  System.Text.Json.JsonHelpers                                                                                      0.7%
+  System.Text.Json.JsonKebabCaseLowerNamingPolicy                                                                     0%
+  System.Text.Json.JsonKebabCaseUpperNamingPolicy                                                                     0%
+  System.Text.Json.JsonNamingPolicy                                                                                   0%
+  System.Text.Json.JsonPascalCaseNamingPolicy                                                                         0%
+  System.Text.Json.JsonProperty                                                                                       0%
+  System.Text.Json.JsonReaderException                                                                               50%
+  System.Text.Json.JsonReaderHelper                                                                                 7.6%
+  System.Text.Json.JsonReaderOptions                                                                                 80%
+  System.Text.Json.JsonReaderState                                                                                  100%
+  System.Text.Json.JsonSeparatorNamingPolicy                                                                          0%
+  System.Text.Json.JsonSerializer                                                                                     0%
+  System.Text.Json.JsonSerializerOptions                                                                              0%
+  System.Text.Json.JsonSerializerOptionsUpdateHandler                                                                 0%
+  System.Text.Json.JsonSnakeCaseLowerNamingPolicy                                                                     0%
+  System.Text.Json.JsonSnakeCaseUpperNamingPolicy                                                                     0%
+  System.Text.Json.JsonWriterHelper                                                                                   0%
+  System.Text.Json.JsonWriterOptions                                                                                  0%
+  System.Text.Json.Nodes.JsonArray                                                                                    0%
+  System.Text.Json.Nodes.JsonNode                                                                                     0%
+  System.Text.Json.Nodes.JsonObject                                                                                   0%
+  System.Text.Json.Nodes.JsonValue                                                                                    0%
+  System.Text.Json.Nodes.JsonValue<T>                                                                                 0%
+  System.Text.Json.Nodes.JsonValueCustomized<T>                                                                       0%
+  System.Text.Json.Nodes.JsonValueOfElement                                                                           0%
+  System.Text.Json.Nodes.JsonValueOfJsonBool                                                                          0%
+  System.Text.Json.Nodes.JsonValueOfJsonNumber                                                                        0%
+  System.Text.Json.Nodes.JsonValueOfJsonPrimitive                                                                     0%
+  System.Text.Json.Nodes.JsonValueOfJsonString                                                                        0%
+  System.Text.Json.Nodes.JsonValuePrimitive<T>                                                                        0%
+  System.Text.Json.PooledByteBufferWriter                                                                             0%
+  System.Text.Json.ReadStack                                                                                          0%
+  System.Text.Json.ReadStackFrame                                                                                     0%
+  System.Text.Json.Reflection.ReflectionExtensions                                                                    0%
+  System.Text.Json.Schema.JsonSchema                                                                                  0%
+  System.Text.Json.Schema.JsonSchemaExporter                                                                          0%
+  System.Text.Json.Schema.JsonSchemaExporterContext                                                                   0%
+  System.Text.Json.Schema.JsonSchemaExporterOptions                                                                   0%
+  System.Text.Json.Serialization.ConfigurationList<T>                                                                 0%
+  System.Text.Json.Serialization.Converters.ArrayConverter<T1, T2>                                                    0%
+  System.Text.Json.Serialization.Converters.BooleanConverter                                                          0%
+  System.Text.Json.Serialization.Converters.ByteArrayConverter                                                        0%
+  System.Text.Json.Serialization.Converters.ByteConverter                                                             0%
+  System.Text.Json.Serialization.Converters.CastingConverter<T>                                                       0%
+  System.Text.Json.Serialization.Converters.CharConverter                                                             0%
+  System.Text.Json.Serialization.Converters.ConcurrentQueueOfTConverter<T1, T2>                                       0%
+  System.Text.Json.Serialization.Converters.ConcurrentStackOfTConverter<T1, T2>                                       0%
+  System.Text.Json.Serialization.Converters.DateOnlyConverter                                                         0%
+  System.Text.Json.Serialization.Converters.DateTimeConverter                                                         0%
+  System.Text.Json.Serialization.Converters.DateTimeOffsetConverter                                                   0%
+  System.Text.Json.Serialization.Converters.DecimalConverter                                                          0%
+  System.Text.Json.Serialization.Converters.DefaultObjectConverter                                                    0%
+  System.Text.Json.Serialization.Converters.DictionaryDefaultConverter<T1, T2, T3>                                    0%
+  System.Text.Json.Serialization.Converters.DictionaryOfTKeyTValueConverter<T1, T2, T3>                               0%
+  System.Text.Json.Serialization.Converters.DoubleConverter                                                           0%
+  System.Text.Json.Serialization.Converters.EnumConverter<T>                                                          0%
+  System.Text.Json.Serialization.Converters.EnumConverterFactory                                                      0%
+  System.Text.Json.Serialization.Converters.FSharpListConverter<T1, T2>                                               0%
+  System.Text.Json.Serialization.Converters.FSharpMapConverter<T1, T2, T3>                                            0%
+  System.Text.Json.Serialization.Converters.FSharpOptionConverter<T1, T2>                                             0%
+  System.Text.Json.Serialization.Converters.FSharpSetConverter<T1, T2>                                                0%
+  System.Text.Json.Serialization.Converters.FSharpTypeConverterFactory                                                0%
+  System.Text.Json.Serialization.Converters.FSharpUnionConverter<T>                                                   0%
+  System.Text.Json.Serialization.Converters.FSharpValueOptionConverter<T1, T2>                                        0%
+  System.Text.Json.Serialization.Converters.GuidConverter                                                             0%
+  System.Text.Json.Serialization.Converters.HalfConverter                                                             0%
+  System.Text.Json.Serialization.Converters.IAsyncEnumerableOfTConverter<T1, T2>                                      0%
+  System.Text.Json.Serialization.Converters.ICollectionOfTConverter<T1, T2>                                           0%
+  System.Text.Json.Serialization.Converters.IDictionaryConverter<T>                                                   0%
+  System.Text.Json.Serialization.Converters.IDictionaryOfTKeyTValueConverter<T1, T2, T3>                              0%
+  System.Text.Json.Serialization.Converters.Ieee754FloatingPointConverter<T>                                          0%
+  System.Text.Json.Serialization.Converters.IEnumerableConverter<T>                                                   0%
+  System.Text.Json.Serialization.Converters.IEnumerableConverterFactory                                               0%
+  System.Text.Json.Serialization.Converters.IEnumerableDefaultConverter<T1, T2>                                       0%
+  System.Text.Json.Serialization.Converters.IEnumerableOfTConverter<T1, T2>                                           0%
+  System.Text.Json.Serialization.Converters.IListConverter<T>                                                         0%
+  System.Text.Json.Serialization.Converters.IListOfTConverter<T1, T2>                                                 0%
+  System.Text.Json.Serialization.Converters.ImmutableDictionaryOfTKeyTValueConverter<T1, T2, T3>                      0%
+  System.Text.Json.Serialization.Converters.ImmutableDictionaryOfTKeyTValueConverterWithReflection<T1, T2, T3>        0%
+  System.Text.Json.Serialization.Converters.ImmutableEnumerableOfTConverter<T1, T2>                                   0%
+  System.Text.Json.Serialization.Converters.ImmutableEnumerableOfTConverterWithReflection<T1, T2>                     0%
+  System.Text.Json.Serialization.Converters.Int128Converter                                                           0%
+  System.Text.Json.Serialization.Converters.Int16Converter                                                            0%
+  System.Text.Json.Serialization.Converters.Int32Converter                                                            0%
+  System.Text.Json.Serialization.Converters.Int64Converter                                                            0%
+  System.Text.Json.Serialization.Converters.IReadOnlyDictionaryOfTKeyTValueConverter<T1, T2, T3>                      0%
+  System.Text.Json.Serialization.Converters.IReadOnlySetOfTConverter<T1, T2>                                          0%
+  System.Text.Json.Serialization.Converters.ISetOfTConverter<T1, T2>                                                  0%
+  System.Text.Json.Serialization.Converters.JsonArrayConverter                                                        0%
+  System.Text.Json.Serialization.Converters.JsonDocumentConverter                                                     0%
+  System.Text.Json.Serialization.Converters.JsonElementConverter                                                      0%
+  System.Text.Json.Serialization.Converters.JsonMetadataServicesConverter<T>                                          0%
+  System.Text.Json.Serialization.Converters.JsonNodeConverter                                                         0%
+  System.Text.Json.Serialization.Converters.JsonNodeConverterFactory                                                  0%
+  System.Text.Json.Serialization.Converters.JsonObjectConverter                                                       0%
+  System.Text.Json.Serialization.Converters.JsonPrimitiveConverter<T>                                                 0%
+  System.Text.Json.Serialization.Converters.JsonUnionConverter<T>                                                     0%
+  System.Text.Json.Serialization.Converters.JsonUnionConverterFactory                                                 0%
+  System.Text.Json.Serialization.Converters.JsonValueConverter                                                        0%
+  System.Text.Json.Serialization.Converters.LargeObjectWithParameterizedConstructorConverter<T>                       0%
+  System.Text.Json.Serialization.Converters.LargeObjectWithParameterizedConstructorConverterWithReflection<T>         0%
+  System.Text.Json.Serialization.Converters.ListOfTConverter<T1, T2>                                                  0%
+  System.Text.Json.Serialization.Converters.MemoryByteConverter                                                       0%
+  System.Text.Json.Serialization.Converters.MemoryConverter<T>                                                        0%
+  System.Text.Json.Serialization.Converters.MemoryConverterFactory                                                    0%
+  System.Text.Json.Serialization.Converters.NullableConverter<T>                                                      0%
+  System.Text.Json.Serialization.Converters.NullableConverterFactory                                                  0%
+  System.Text.Json.Serialization.Converters.ObjectConverter                                                           0%
+  System.Text.Json.Serialization.Converters.ObjectConverterFactory                                                    0%
+  System.Text.Json.Serialization.Converters.ObjectDefaultConverter<T>                                                 0%
+  System.Text.Json.Serialization.Converters.ObjectWithParameterizedConstructorConverter<T>                            0%
+  System.Text.Json.Serialization.Converters.QueueOfTConverter<T1, T2>                                                 0%
+  System.Text.Json.Serialization.Converters.ReadOnlyMemoryByteConverter                                               0%
+  System.Text.Json.Serialization.Converters.ReadOnlyMemoryConverter<T>                                                0%
+  System.Text.Json.Serialization.Converters.RootLevelListConverter<T>                                                 0%
+  System.Text.Json.Serialization.Converters.SByteConverter                                                            0%
+  System.Text.Json.Serialization.Converters.SingleConverter                                                           0%
+  System.Text.Json.Serialization.Converters.SlimObjectConverter                                                       0%
+  System.Text.Json.Serialization.Converters.SmallObjectWithParameterizedConstructorConverter<T1, T2, T3, T4, T5>      0%
+  System.Text.Json.Serialization.Converters.StackOfTConverter<T1, T2>                                                 0%
+  System.Text.Json.Serialization.Converters.StackOrQueueConverter<T>                                                  0%
+  System.Text.Json.Serialization.Converters.StackOrQueueConverterWithReflection<T>                                    0%
+  System.Text.Json.Serialization.Converters.StringConverter                                                           0%
+  System.Text.Json.Serialization.Converters.TimeOnlyConverter                                                         0%
+  System.Text.Json.Serialization.Converters.TimeSpanConverter                                                         0%
+  System.Text.Json.Serialization.Converters.UInt128Converter                                                          0%
+  System.Text.Json.Serialization.Converters.UInt16Converter                                                           0%
+  System.Text.Json.Serialization.Converters.UInt32Converter                                                           0%
+  System.Text.Json.Serialization.Converters.UInt64Converter                                                           0%
+  System.Text.Json.Serialization.Converters.UnsupportedTypeConverter<T>                                               0%
+  System.Text.Json.Serialization.Converters.UnsupportedTypeConverterFactory                                           0%
+  System.Text.Json.Serialization.Converters.UriConverter                                                              0%
+  System.Text.Json.Serialization.Converters.VersionConverter                                                          0%
+  System.Text.Json.Serialization.IAsyncEnumerableConverterFactory                                                     0%
+  System.Text.Json.Serialization.IEnumerableConverterFactoryHelpers                                                   0%
+  System.Text.Json.Serialization.IgnoreReferenceHandler                                                               0%
+  System.Text.Json.Serialization.IgnoreReferenceResolver                                                              0%
+  System.Text.Json.Serialization.JsonCollectionConverter<T1, T2>                                                      0%
+  System.Text.Json.Serialization.JsonConstructorAttribute                                                             0%
+  System.Text.Json.Serialization.JsonConverter                                                                        0%
+  System.Text.Json.Serialization.JsonConverter<T>                                                                     0%
+  System.Text.Json.Serialization.JsonConverterAttribute                                                               0%
+  System.Text.Json.Serialization.JsonConverterFactory                                                                 0%
+  System.Text.Json.Serialization.JsonDerivedTypeAttribute                                                             0%
+  System.Text.Json.Serialization.JsonDictionaryConverter<T>                                                           0%
+  System.Text.Json.Serialization.JsonDictionaryConverter<T1, T2, T3>                                                  0%
+  System.Text.Json.Serialization.JsonIgnoreAttribute                                                                  0%
+  System.Text.Json.Serialization.JsonIncludeAttribute                                                                 0%
+  System.Text.Json.Serialization.JsonNamingPolicyAttribute                                                            0%
+  System.Text.Json.Serialization.JsonNumberEnumConverter<T>                                                           0%
+  System.Text.Json.Serialization.JsonNumberHandlingAttribute                                                          0%
+  System.Text.Json.Serialization.JsonObjectConverter<T>                                                               0%
+  System.Text.Json.Serialization.JsonObjectCreationHandlingAttribute                                                  0%
+  System.Text.Json.Serialization.JsonPolymorphicAttribute                                                             0%
+  System.Text.Json.Serialization.JsonPropertyNameAttribute                                                            0%
+  System.Text.Json.Serialization.JsonPropertyOrderAttribute                                                           0%
+  System.Text.Json.Serialization.JsonRequiredAttribute                                                                0%
+  System.Text.Json.Serialization.JsonResumableConverter<T>                                                            0%
+  System.Text.Json.Serialization.JsonSerializableAttribute                                                            0%
+  System.Text.Json.Serialization.JsonSerializerContext                                                                0%
+  System.Text.Json.Serialization.JsonSourceGenerationOptionsAttribute                                                 0%
+  System.Text.Json.Serialization.JsonStringEnumConverter                                                              0%
+  System.Text.Json.Serialization.JsonStringEnumConverter<T>                                                           0%
+  System.Text.Json.Serialization.JsonStringEnumMemberNameAttribute                                                    0%
+  System.Text.Json.Serialization.JsonTypeClassifierContext                                                            0%
+  System.Text.Json.Serialization.JsonTypeClassifierFactory<T>                                                         0%
+  System.Text.Json.Serialization.JsonUnionTypeStructuralClassifier                                                    0%
+  System.Text.Json.Serialization.JsonUnmappedMemberHandlingAttribute                                                  0%
+  System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver                                                 0%
+  System.Text.Json.Serialization.Metadata.EmptyJsonTypeInfoResolver                                                   0%
+  System.Text.Json.Serialization.Metadata.FSharpCoreReflectionProxy                                                   0%
+  System.Text.Json.Serialization.Metadata.JsonDerivedType                                                             0%
+  System.Text.Json.Serialization.Metadata.JsonMetadataServices                                                        0%
+  System.Text.Json.Serialization.Metadata.JsonParameterInfo                                                           0%
+  System.Text.Json.Serialization.Metadata.JsonParameterInfo<T>                                                        0%
+  System.Text.Json.Serialization.Metadata.JsonPolymorphismOptions                                                     0%
+  System.Text.Json.Serialization.Metadata.JsonPropertyInfo                                                            0%
+  System.Text.Json.Serialization.Metadata.JsonPropertyInfo<T>                                                         0%
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo                                                                0%
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>                                                             0%
+  System.Text.Json.Serialization.Metadata.JsonTypeInfoResolver                                                        0%
+  System.Text.Json.Serialization.Metadata.JsonTypeInfoResolverChain                                                   0%
+  System.Text.Json.Serialization.Metadata.JsonTypeInfoResolverWithAddedModifiers                                      0%
+  System.Text.Json.Serialization.Metadata.JsonUnionCaseInfo                                                           0%
+  System.Text.Json.Serialization.Metadata.MemberAccessor                                                              0%
+  System.Text.Json.Serialization.Metadata.PolymorphicTypeResolver                                                     0%
+  System.Text.Json.Serialization.Metadata.PropertyRef                                                                 0%
+  System.Text.Json.Serialization.Metadata.PropertyRefCacheBuilder                                                     0%
+  System.Text.Json.Serialization.Metadata.ReflectionEmitCachingMemberAccessor                                         0%
+  System.Text.Json.Serialization.Metadata.ReflectionEmitMemberAccessor                                                0%
+  System.Text.Json.Serialization.Metadata.ReflectionMemberAccessor                                                    0%
+  System.Text.Json.Serialization.PipeReadBufferState                                                                  0%
+  System.Text.Json.Serialization.PreserveReferenceHandler                                                             0%
+  System.Text.Json.Serialization.PreserveReferenceResolver                                                            0%
+  System.Text.Json.Serialization.ReferenceEqualsWrapper                                                               0%
+  System.Text.Json.Serialization.ReferenceHandler                                                                     0%
+  System.Text.Json.Serialization.ReferenceHandler<T>                                                                  0%
+  System.Text.Json.Serialization.ReferenceResolver                                                                    0%
+  System.Text.Json.Serialization.StreamReadBufferState                                                                0%
+  System.Text.Json.Serialization.ValueBitArray                                                                        0%
+  System.Text.Json.ThrowHelper                                                                                     17.4%
+  System.Text.Json.Utf8JsonReader                                                                                  24.8%
+  System.Text.Json.Utf8JsonWriter                                                                                     0%
+  System.Text.Json.Utf8JsonWriterCache                                                                                0%
+  System.Text.Json.ValueQueue<T>                                                                                      0%
+  System.Text.Json.WriteStack                                                                                         0%
+  System.Text.Json.WriteStackFrame                                                                                    0%
+  System.Text.ValueStringBuilder                                                                                      0%

@@ -1,0 +1,10 @@
+{
+  "Group": "system, cumulative: All three fuzzing modes",
+  "Runs": 20,
+  "RunsWithoutRawCoverage": 0,
+  "Documents": 101213504,
+  "Accepted": 41511288,
+  "Findings": 0,
+  "Characters": 5364693650,
+  "ClassFilters": "+System.Text.Json.Utf8JsonReader*;+System.Text.Json.JsonReaderHelper*;+System.Text.Json.BitStack;+System.Text.Json.JsonReaderState"
+}
