@@ -5,7 +5,7 @@ namespace Fuzzers.Config;
 public record GeneratorConfig
 {
     // Define weights for productions and terminals.
-    // Weights are relative within a single rule; all default to 1 (uniform choice).
+    // Weights are relative within a single rule. All default to 1 (uniform choice).
 
     // General
     public int MaxDepth = 10;
@@ -169,7 +169,6 @@ public record GeneratorConfig
             IntDigitWeight = 0.2f,
             IntNegativeDigitWeight = 0.2f,
             DigitsSingleWeight = 0.1f,
-            // Half of the (now four) whitespace spots around each member stay empty.
             WsEmptyWeight = 5f,
             WsSingleWeight = 5f,
             WsCharNewlineWeight = 0.05f,
@@ -190,7 +189,7 @@ public record GeneratorConfig
 
         }
 
-        // Random configs should still only produce valid JSON.
+        // Disabled so that randmo configs only produce valid JSON.
         config.LoneSurrogateWeight = 0f;
         config.WsCommentWeight = 0f;
         config.RootEndsInLineCommentWeight = 0f;

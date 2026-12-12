@@ -2,22 +2,17 @@ using Fuzzers.Util;
 
 namespace Fuzzers.Fuzz;
 
-// What mutations insert and replace with. Unlike the grammar, which only writes what JSON allows where it allows it,
-// mutations are meant to break things, so this includes what JSON strings must not hold unescaped.
 public static class MutationAlphabet
 {
     public static readonly string[] Characters =
     [
         .. Alphabet.PlainCharacters,
-        // Not allowed unescaped inside a JSON string.
         "\"", "\\",
         .. Enumerable.Range(0, 0x20).Select(c => ((char)c).ToString()),
-        // Line/paragraph separators (rejected in // comments), byte order mark, replacement character.
         "\u2028", "\u2029", "\uFEFF", "\uFFFD",
     ];
 
-    // Pieces of JSON (and of almost-JSON) that are meaningful to a parser: tokens, near-miss literals and numbers,
-    // escapes valid and invalid, comment markers, and lone surrogates.
+    // Pieces of JSON (and of almost-JSON) that are meaningful to a parser
     public static readonly string[] Fragments =
     [
         "{", "}", "[", "]", ",", ":", "\"", "{}", "[]", "\"\":", "{\"\":", "\"a\":1,",

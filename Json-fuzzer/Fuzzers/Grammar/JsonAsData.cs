@@ -57,7 +57,6 @@ public static class JsonAsData
         {
             if (IsProduction(option))
             {
-                // TODO: Implement mutatedTerminals
                 production += Expand(option, maxDepth, maxWidth, rand, config);
             }
             else
@@ -200,9 +199,7 @@ public static class JsonAsData
             (["<member>", ",", "<members>"], config.MembersMultipleWeight),
         ]},
         { "<member>", [
-            // System.Text.Json rejects a comment between a property name and its colon (in both Skip and Allow
-            // mode), so that spot only gets plain whitespace.
-            (["<ws>", "<string>", "<wsnocomment>", ":", "<element>"], 1f),
+           (["<ws>", "<string>", "<wsnocomment>", ":", "<element>"], 1f),
         ]},
         { "<value>", [
             (["<string>"], config.ValueStringWeight),
@@ -313,7 +310,6 @@ public static class JsonAsData
             (["<multilinecomment>"], config.MultiLineCommentWeight),
         ]},
 
-        // "//" up to the end of the line: \n, \r or \r\n.
         { "<singlelinecomment>", [
             (["//", "<singlelinecontent>", "<lineend>"], 1f),
         ]},
@@ -322,7 +318,6 @@ public static class JsonAsData
             (["<singlelinechar>"], config.SingleCommentContentWeight),
             (["<singlelinechar>", "<singlelinecontent>"], config.MultiCommentContentWeight),
         ]},
-        // Anything but a line break. '*' and '/' mean nothing special here.
         { "<singlelinechar>", [
             (["<commentchar>"], config.CommentAsciiWeight),
             (["<commentunicodechar>"], config.CommentUnicodeWeight),
@@ -335,10 +330,7 @@ public static class JsonAsData
             (["\r\n"], config.LineEndCrLfWeight),
         ]},
 
-        // "/*" up to the first "*/". The content is pieces that can never form "*/": a character that is not '*',
-        // or a run of '*' followed by a character that is neither '*' nor '/'. The comment then ends in a run of '*'
-        // and a '/', so "/**/", "/***/" and "/*/*/" all come up.
-        { "<multilinecomment>", [
+       { "<multilinecomment>", [
             (["/*", "<multilinecontent>", "<stars>", "/"], 1f),
         ]},
         { "<multilinecontent>", [
@@ -364,9 +356,7 @@ public static class JsonAsData
             (["*", "<stars>"], config.StarsMultipleWeight),
         ]},
 
-        // ASCII in comments: everything printable but '*' and '/' (which the rules above place), including the '"'
-        // and '\\' that strings cannot hold unescaped, plus tab.
-        { "<commentchar>", [
+       { "<commentchar>", [
             .. Alphabet.PlainCharacters.Where(c => c.Length == 1 && c[0] < 0x80 && c is not ("*" or "/"))
                 .Append("\"").Append("\\").Append("\t")
                 .Select(c => (new[] { c }, 1f)),
