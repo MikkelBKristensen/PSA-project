@@ -1,20 +1,10 @@
 # PSA-project
 
-## Findings
 
-- When generating JSON, we sometime had key collisions on shorter JSON, where a key had already been defined. Should we try to mitigate this?
-
-- Before properly implementing depth, we would have instances of tests never terminating, since it spent so much time generating what would probably end up being nearly infinite objects.
-  **Fixed by stopping generation of the depth producing production <object>**
-
-## Ideas
-
-Set null as key during mutation
 
 ## AI Usage
 
-AI was used to generate the scripts used for running tests with code coverage metrics.
-It was also used to generate parts of the Runner, to a large extent the ParserExercises.cs, CoverageRunner and smaller parts of Program.cs
+Please refer to the updated AI disclosure at the end of the PDF report associated with this repo. (Handed in for PSA) 
 
 ## Commonly used commands
 
@@ -37,3 +27,9 @@ dotnet run --project Fuzzers.CLIRunner -c Release -- --Parser System --Bare --Mo
 
 dotnet run --project Fuzzers.CLIRunner -c Release -- --Parser NewtonSoft --Bare --Mode Grammar --RunTime 120 --Coverage --ClassFilters "+Newtonsoft.Json.JsonTextReader;+Newtonsoft.Json.JsonReader;+Newtonsoft.Json.Utilities.StringBuffer;+Newtonsoft.Json.Utilities.StringReference*;+Newtonsoft.Json.Utilities.BufferUtils"
 ```
+
+The commands used to generate all coverage numbers and tables can be found in ```results/MATRIX.md``` It's important to note that ```coverage.sh``` is a script used early in the process to verify the methods for generating coverage reports. This is no longer in use and has been fully replaced by the CLIRunner 
+
+## Configuration naming
+Some remnants of early revisions of the fuzzer and runner still exist in the codebase. The main inconsistency is the naming of the configurations. When the code, comments, or other notes refer to the 'Equal' configuration, this is what's referred to as 'Uniform' in the final report. Additionally, 'Balanced' and 'Default' are old names for what we now refer to as 'Tuned' in the final report.
+

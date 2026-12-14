@@ -162,59 +162,6 @@ Details:
 - **Merging instead of one long run.** Merging measures the same thing as a single run that goes through every
   variant: the union of what was parsed. It also reuses the runs as they are and keeps each one in the matrix.
 
-### Known problem: System.Text.Json's whole-library cumulative numbers are wrong
-
-ReportGenerator's merge treats two different files with the same file name as one file. That makes the whole-library
-cumulative numbers for System.Text.Json wrong. The focused (tokenizer) numbers and all of Newtonsoft's numbers are
-correct.
-
-**Cause.** When ReportGenerator merges a class from several reports, it pairs each incoming file with the first file
-of that class that `CodeFile.Equals` it. `Equals` compares only the name after the last `/`, ignoring the directory.
-(`GetHashCode` uses the full path, so the two do not even agree.) Three System.Text.Json classes each have two different
-files with the same name: a shared helper in `Common/` and their own file.
-
-| Class | Shared helper | Own file, same name |
-|---|---|---|
-| `ThrowHelper` | `Common/ThrowHelper.cs` (1 coverable line) | `src/System/Text/Json/ThrowHelper.cs` (207) |
-| `JsonHelpers` | `Common/JsonHelpers.cs` (45) | `src/System/Text/Json/JsonHelpers.cs` (147) |
-| `ReflectionExtensions` | `Common/ReflectionExtensions.cs` (91) | `src/System/ReflectionExtensions.cs` (146) |
-
-**Effect.** The first report is read correctly. From the second report on, the own file's line data is merged into
-the `Common/` file, by line number:
-
-- The `Common/` file ends up with the union of both files' line numbers, so the coverable lines go up.
-- The own file keeps only the first report's hits, and the other runs' hits are counted on the `Common/` file.
-
-So in the merged HTML reports, those six files also show wrong coverage line by line.
-
-**How it was confirmed.** Every System run has the same 20,839 coverable lines. Simulating that merge rule on the
-eight Both runs gives exactly ReportGenerator's result, 1,105 of 21,317 lines.
-
-**Where it does not apply:**
-
-- A single run is not affected. Within one report, files are only added, never matched by name, so each run's own
-  report is correct.
-- The focused numbers are not affected, because none of the three classes is in the tokenizer filter.
-- Newtonsoft is not affected, because it has no class with two same-named files.
-
-The System whole-library cumulative numbers, as ReportGenerator reports them and as the exact union of the runs'
-raw coverage (counted separately from the raw files):
-
-| Group | Runs | Reported by ReportGenerator | Actual union |
-|---|---|---|---|
-| Corpus only (baseline) | 4 | 669 of 21,317 (3.1%) | 668 of 20,839 (3.2%) |
-| Grammar only | 8 | 898 of 21,317 (4.2%) | 878 of 20,839 (4.2%) |
-| Mutation only | 4 | 1,086 of 21,317 (5.0%) | 1,027 of 20,839 (4.9%) |
-| Both | 8 | 1,105 of 21,317 (5.1%) | 1,044 of 20,839 (5.0%) |
-| All three fuzzing modes | 20 | 1,105 of 21,317 (5.1%) | 1,044 of 20,839 (5.0%) |
-| Everything, baseline included | 24 | 1,105 of 21,317 (5.1%) | 1,044 of 20,839 (5.0%) |
-
-The matrices still show the reported numbers. A fix would be to merge the raw files by full path before ReportGenerator
-and hand it a single file. That would make line coverage exact, but branch coverage would become an approximation.
-
-`--Matrix` adds the merged groups to the matrices when they exist: a "Cumulative coverage" table at the end of
-`matrix-<library>.md`, a second table in `matrix-<library>.tex` (labelled `tab:cumulative-<library>`), and
-`matrix-<library>-cumulative.csv`.
 
 ## Findings and rejections
 
